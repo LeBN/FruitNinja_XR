@@ -9819,6 +9819,7 @@ GameObject:
   - component: {fileID: 916821878995897620}
   - component: {fileID: 448118170639699590}
   - component: {fileID: 6861662269368160356}
+  - component: {fileID: 6374879869423154474}
   m_Layer: 0
   m_Name: FX_Bombe_Explosion_Quest
   m_TagString: Untagged
@@ -14656,6 +14657,19 @@ ParticleSystemRenderer:
   m_MeshWeighting1: 1
   m_MeshWeighting2: 1
   m_MeshWeighting3: 1
+--- !u!114 &6374879869423154474
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2140648402908353288}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5f7bff2c08f123b48b788b20144d0c43, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SuiviVie
+  categorie: 1
 --- !u!1 &5877221745244121085
 GameObject:
   m_ObjectHideFlags: 0

@@ -14,6 +14,7 @@ GameObject:
   - component: {fileID: 6679845636984985069}
   - component: {fileID: 1580173205782956689}
   - component: {fileID: 6240483040544903360}
+  - component: {fileID: 5417837806929791899}
   m_Layer: 6
   m_Name: Fruit_Citron
   m_TagString: Untagged
@@ -154,3 +155,16 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FruitRotation
   rotationSpeed: 70
+--- !u!114 &5417837806929791899
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4649637637690234978}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5f7bff2c08f123b48b788b20144d0c43, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SuiviVie
+  categorie: 0

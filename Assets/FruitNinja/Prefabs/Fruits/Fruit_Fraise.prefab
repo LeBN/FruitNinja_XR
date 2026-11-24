@@ -14,6 +14,7 @@ GameObject:
   - component: {fileID: 3884817668979035592}
   - component: {fileID: 2271013285531056183}
   - component: {fileID: 8970234485104851126}
+  - component: {fileID: 5808488472396000718}
   m_Layer: 6
   m_Name: Fruit_Fraise
   m_TagString: Untagged
@@ -154,3 +155,16 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FruitRotation
   rotationSpeed: 70
+--- !u!114 &5808488472396000718
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5212366131694440115}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5f7bff2c08f123b48b788b20144d0c43, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SuiviVie
+  categorie: 0

@@ -122,6 +122,13 @@ public class BancDeMesure : MonoBehaviour
         rTri = ProfilerRecorder.StartNew(ProfilerCategory.Render, "Triangles Count");
         rVert = ProfilerRecorder.StartNew(ProfilerCategory.Render, "Vertices Count");
 
+        // Sans casque (éditeur, PC sans VR), la cadence n'est pas limitée : on la cale sur 90 images/s comme un casque
+        if (!UnityEngine.XR.XRSettings.enabled || !UnityEngine.XR.XRSettings.isDeviceActive)
+        {
+            QualitySettings.vSyncCount = 0;
+            Application.targetFrameRate = 90;
+        }
+
         t0 = Time.realtimeSinceStartup;
         Evenement($"debut etiquette={etiquette} plateforme={Application.platform} scene={sceneJeu} parties={parties} graine={graine}");
         Debug.Log($"[Banc] début : {etiquette}, {Application.platform}, scène {sceneJeu}, {parties} parties");
@@ -162,11 +169,26 @@ public class BancDeMesure : MonoBehaviour
             normal.OnSliced();
             yield return new WaitForSeconds(2.5f);
 
-            var sabre = FindFirstObjectByType<SwordSlicer>();
-            var start = GameObject.FindWithTag("StartButton");
-            if (sabre == null || start == null) { Evenement("erreur sabre_ou_start_introuvable"); break; }
+            // Sabre : il peut être inactif sans casque (manettes non suivies) ; on relie alors le GameManager
+            var sabre = FindFirstObjectByType<SwordSlicer>(FindObjectsInactive.Include);
+            if (sabre == null) { Evenement("erreur sabre_introuvable"); break; }
+            if (sabre.gameManager == null)
+            {
+                var gm = FindFirstObjectByType<GameManager>();
+                if (gm != null) sabre.gameManager = gm.gameObject;
+            }
+            GameObject start = null;
+            for (float attente = 0f; attente < 5f && start == null; attente += Time.deltaTime)
+            {
+                start = GameObject.FindWithTag("StartButton");
+                if (start == null) yield return null;
+            }
+            if (start == null) { Evenement("erreur start_introuvable"); break; }
             Statistiques.ReinitialiserPics();
             sabre.SliceObject(start, start.transform.position);
+            // Destroy n'agit qu'en fin d'image : on attend que le fruit START ait vraiment disparu
+            for (float attente = 0f; attente < 3f && GameObject.FindWithTag("StartButton") != null; attente += Time.deltaTime)
+                yield return null;
             phase = Partie;
             Evenement($"partie_{numeroPartie} debut");
             float debutPartie = Time.realtimeSinceStartup;
@@ -210,8 +232,9 @@ public class BancDeMesure : MonoBehaviour
             if (c == null) continue;
             var go = c.gameObject;
             if (!go.activeInHierarchy) continue;
+            // Comme le jeu : tout ce qui est sur la couche « coupable » (les fruits n'ont pas de tag), sauf le START
+            if (go.CompareTag("StartButton")) continue;
             bool bombe = go.CompareTag("Bomb");
-            if (!bombe && !go.CompareTag("Sliceable")) continue;
             var rb = c.attachedRigidbody;
             if (rb == null || rb.isKinematic || rb.linearVelocity.y > 0f) continue;   // au sommet de la trajectoire
             if (bombe)

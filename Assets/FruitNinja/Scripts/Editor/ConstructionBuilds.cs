@@ -76,14 +76,41 @@ public static class ConstructionBuilds
         if (Application.isBatchMode) EditorApplication.Exit(resultat == BuildResult.Succeeded ? 0 : 1);
     }
 
+    /// <summary>
+    /// Options pour les builds de mesure (variables d'environnement, toutes facultatives) :
+    ///   FRUITNINJA_DEV=1         build « Development » (Profiler, compteurs de rendu) ;
+    ///   FRUITNINJA_ID=suffixe    identifiant d'application distinct (ex. « part1 » : la Part 1 et la
+    ///                            Part 2 coexistent sur le casque) ;
+    ///   FRUITNINJA_NOM=texte     nom affiché de l'application.
+    /// Les réglages d'origine sont remis après le build.
+    /// </summary>
     static BuildResult Construire(BuildTarget cible, string chemin)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(chemin));
         var scenes = Scenes.Where(File.Exists).ToArray();
-        var rapport = BuildPipeline.BuildPlayer(new BuildPlayerOptions { scenes = scenes, locationPathName = chemin, target = cible });
-        var r = rapport.summary;
-        Debug.Log($"[Build] {cible} : {r.result}, {r.totalErrors} erreur(s), {r.totalTime:mm\\:ss}, sortie {chemin}");
-        return r.result;
+        bool dev = Environment.GetEnvironmentVariable("FRUITNINJA_DEV") == "1";
+        string suffixe = Environment.GetEnvironmentVariable("FRUITNINJA_ID");
+        string nom = Environment.GetEnvironmentVariable("FRUITNINJA_NOM");
+        var groupe = BuildPipeline.GetBuildTargetGroup(cible);
+        var cibleNommee = UnityEditor.Build.NamedBuildTarget.FromBuildTargetGroup(groupe);
+        string idOrigine = PlayerSettings.GetApplicationIdentifier(cibleNommee);
+        string nomOrigine = PlayerSettings.productName;
+        try
+        {
+            if (!string.IsNullOrEmpty(suffixe)) PlayerSettings.SetApplicationIdentifier(cibleNommee, idOrigine + "." + suffixe);
+            if (!string.IsNullOrEmpty(nom)) PlayerSettings.productName = nom;
+            var options = dev ? BuildOptions.Development : BuildOptions.None;
+            var rapport = BuildPipeline.BuildPlayer(new BuildPlayerOptions { scenes = scenes, locationPathName = chemin, target = cible, options = options });
+            var r = rapport.summary;
+            Debug.Log($"[Build] {cible} : {r.result}, {r.totalErrors} erreur(s), {r.totalTime:mm\\:ss}, sortie {chemin}{(dev ? " (Development)" : "")}, id {PlayerSettings.GetApplicationIdentifier(cibleNommee)}");
+            return r.result;
+        }
+        finally
+        {
+            PlayerSettings.SetApplicationIdentifier(cibleNommee, idOrigine);
+            PlayerSettings.productName = nomOrigine;
+            AssetDatabase.SaveAssets();
+        }
     }
 }
 #endif

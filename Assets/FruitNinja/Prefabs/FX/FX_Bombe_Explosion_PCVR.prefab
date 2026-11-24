@@ -44210,6 +44210,7 @@ GameObject:
   - component: {fileID: 3648902637945422362}
   - component: {fileID: 3154229049919568282}
   - component: {fileID: 4768646783009997174}
+  - component: {fileID: 4539815253343499696}
   m_Layer: 0
   m_Name: FX_Bombe_Explosion_PCVR
   m_TagString: Untagged
@@ -49048,3 +49049,16 @@ ParticleSystemRenderer:
   m_MeshWeighting1: 1
   m_MeshWeighting2: 1
   m_MeshWeighting3: 1
+--- !u!114 &4539815253343499696
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9214607670339961642}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5f7bff2c08f123b48b788b20144d0c43, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SuiviVie
+  categorie: 1

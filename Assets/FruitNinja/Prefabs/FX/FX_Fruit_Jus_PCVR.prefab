@@ -11,6 +11,7 @@ GameObject:
   - component: {fileID: 319863531584866854}
   - component: {fileID: 2397113043986290504}
   - component: {fileID: 8513054908131078221}
+  - component: {fileID: 1163762437620545850}
   m_Layer: 0
   m_Name: FX_Fruit_Jus_PCVR
   m_TagString: Untagged
@@ -4852,6 +4853,19 @@ ParticleSystemRenderer:
   m_MeshWeighting1: 1
   m_MeshWeighting2: 1
   m_MeshWeighting3: 1
+--- !u!114 &1163762437620545850
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 169570099797509240}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5f7bff2c08f123b48b788b20144d0c43, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SuiviVie
+  categorie: 1
 --- !u!1 &472357745082896002
 GameObject:
   m_ObjectHideFlags: 0

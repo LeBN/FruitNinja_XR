@@ -28,7 +28,7 @@ public class BancDeMesure : MonoBehaviour
 {
     struct Image
     {
-        public float t, dt, cpu, cpuRendu, gpu;
+        public float t, dt, cpu, cpuRendu, gpu, attente, scripts, gcTemps, instancier, physique;
         public byte phase;
         public int allocOctets, allocNombre, collectes;
         public float memTotale, memGc, memGcReservee, memGfx, memTextures, memMaillages;
@@ -60,7 +60,7 @@ public class BancDeMesure : MonoBehaviour
     int graine = 1234;
     bool profil;
 
-    ProfilerRecorder rTot, rGc, rGcRes, rGfx, rTex, rMesh, rMeshNb, rObj, rAlloc, rAllocNb, rDraw, rBatch, rSetPass, rTri, rVert;
+    ProfilerRecorder rScripts, rGcTemps, rInst, rPhys, rTot, rGc, rGcRes, rGfx, rTex, rMesh, rMeshNb, rObj, rAlloc, rAllocNb, rDraw, rBatch, rSetPass, rTri, rVert;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     static void Verifier()
@@ -106,6 +106,11 @@ public class BancDeMesure : MonoBehaviour
             else if (args[i] == "-bancParties") int.TryParse(args[i + 1], out parties);
         if (string.IsNullOrEmpty(sceneJeu)) sceneJeu = Decor.Jeu;
 
+        // Temps de travail réel (ns) : scripts, ramasse-miettes, instanciation, physique
+        rScripts = ProfilerRecorder.StartNew(ProfilerCategory.Scripts, "BehaviourUpdate");
+        rGcTemps = ProfilerRecorder.StartNew(ProfilerCategory.Memory, "GC.Collect");
+        rInst = ProfilerRecorder.StartNew(ProfilerCategory.Scripts, "Instantiate");
+        rPhys = ProfilerRecorder.StartNew(ProfilerCategory.Physics, "Physics.Simulate");
         rTot = ProfilerRecorder.StartNew(ProfilerCategory.Memory, "Total Used Memory");
         rGc = ProfilerRecorder.StartNew(ProfilerCategory.Memory, "GC Used Memory");
         rGcRes = ProfilerRecorder.StartNew(ProfilerCategory.Memory, "GC Reserved Memory");
@@ -270,6 +275,7 @@ public class BancDeMesure : MonoBehaviour
 
     static float Mo(ProfilerRecorder r) => r.Valid ? r.LastValue / 1048576f : -1f;
     static int Val(ProfilerRecorder r) => r.Valid ? (int)r.LastValue : -1;
+    static float Ms(ProfilerRecorder r) => r.Valid ? r.LastValue / 1e6f : -1f;
 
     void LateUpdate()
     {
@@ -282,6 +288,8 @@ public class BancDeMesure : MonoBehaviour
         im.cpu = ft ? (float)timings[0].cpuMainThreadFrameTime : -1f;
         im.cpuRendu = ft ? (float)timings[0].cpuRenderThreadFrameTime : -1f;
         im.gpu = ft ? (float)timings[0].gpuFrameTime : -1f;
+        im.attente = ft ? (float)timings[0].cpuMainThreadPresentWaitTime : -1f;
+        im.scripts = Ms(rScripts); im.gcTemps = Ms(rGcTemps); im.instancier = Ms(rInst); im.physique = Ms(rPhys);
         im.phase = phase;
         im.allocOctets = Val(rAlloc);
         im.allocNombre = Val(rAllocNb);
@@ -304,7 +312,7 @@ public class BancDeMesure : MonoBehaviour
         string date = DateTime.Now.ToString("yyyyMMdd_HHmmss");
         string baseNom = Path.Combine(Application.persistentDataPath, $"banc_{etiquette}_{Plateforme}_{date}");
         var sb = new StringBuilder(nb * 220);
-        sb.AppendLine("t;phase;partie;dt_ms;cpu_ms;cpu_rendu_ms;gpu_ms;gc_alloc_octets;gc_alloc_nombre;gc_collectes;mem_totale_mo;mem_gc_mo;mem_gc_reservee_mo;mem_gfx_mo;mem_textures_mo;mem_maillages_mo;maillages;objets;draw_calls;batches;setpass;triangles;sommets;lances_actifs;lances_inactifs;lances_crees;lances_detruits;lances_reutilises;fx_actifs;fx_inactifs;fx_crees;fx_detruits;fx_reutilises");
+        sb.AppendLine("t;phase;partie;dt_ms;cpu_ms;cpu_rendu_ms;gpu_ms;attente_present_ms;scripts_ms;gc_collect_ms;instantiate_ms;physique_ms;gc_alloc_octets;gc_alloc_nombre;gc_collectes;mem_totale_mo;mem_gc_mo;mem_gc_reservee_mo;mem_gfx_mo;mem_textures_mo;mem_maillages_mo;maillages;objets;draw_calls;batches;setpass;triangles;sommets;lances_actifs;lances_inactifs;lances_crees;lances_detruits;lances_reutilises;fx_actifs;fx_inactifs;fx_crees;fx_detruits;fx_reutilises");
         int partie = 0;
         for (int i = 0; i < nb; i++)
         {
@@ -312,6 +320,7 @@ public class BancDeMesure : MonoBehaviour
             if (m.phase == Chargement && (i == 0 || images[i - 1].phase != Chargement)) partie++;
             sb.Append(m.t.ToString("0.000", ci)).Append(';').Append(NomsPhases[m.phase]).Append(';').Append(partie).Append(';')
               .Append(m.dt.ToString("0.00", ci)).Append(';').Append(m.cpu.ToString("0.00", ci)).Append(';').Append(m.cpuRendu.ToString("0.00", ci)).Append(';').Append(m.gpu.ToString("0.00", ci)).Append(';')
+              .Append(m.attente.ToString("0.00", ci)).Append(';').Append(m.scripts.ToString("0.000", ci)).Append(';').Append(m.gcTemps.ToString("0.000", ci)).Append(';').Append(m.instancier.ToString("0.000", ci)).Append(';').Append(m.physique.ToString("0.000", ci)).Append(';')
               .Append(m.allocOctets).Append(';').Append(m.allocNombre).Append(';').Append(m.collectes).Append(';')
               .Append(m.memTotale.ToString("0.0", ci)).Append(';').Append(m.memGc.ToString("0.00", ci)).Append(';').Append(m.memGcReservee.ToString("0.00", ci)).Append(';')
               .Append(m.memGfx.ToString("0.0", ci)).Append(';').Append(m.memTextures.ToString("0.0", ci)).Append(';').Append(m.memMaillages.ToString("0.00", ci)).Append(';')
@@ -334,6 +343,7 @@ public class BancDeMesure : MonoBehaviour
         meta.AppendLine($"ecran={Screen.width}x{Screen.height} rafraichissement={Screen.currentResolution.refreshRateRatio.value:0.##}");
         meta.AppendLine($"xr_actif={UnityEngine.XR.XRSettings.enabled} xr_appareil={UnityEngine.XR.XRSettings.loadedDeviceName} oeil={UnityEngine.XR.XRSettings.eyeTextureWidth}x{UnityEngine.XR.XRSettings.eyeTextureHeight} echelle={UnityEngine.XR.XRSettings.eyeTextureResolutionScale:0.##}");
         meta.AppendLine($"qualite={QualitySettings.names[QualitySettings.GetQualityLevel()]} vsync={QualitySettings.vSyncCount}");
+        meta.AppendLine($"compteurs_valides=scripts:{rScripts.Valid} gc:{rGcTemps.Valid} instantiate:{rInst.Valid} physique:{rPhys.Valid} drawcalls:{rDraw.Valid} batches:{rBatch.Valid} setpass:{rSetPass.Valid} triangles:{rTri.Valid} memoire:{rTot.Valid}");
         meta.AppendLine($"scene={sceneJeu} parties={parties} graine={graine} images={nb}");
         foreach (var e in evenements) meta.AppendLine("evenement;" + e);
         File.WriteAllText(baseNom + ".txt", meta.ToString());
@@ -342,7 +352,7 @@ public class BancDeMesure : MonoBehaviour
 
     void OnDestroy()
     {
-        rTot.Dispose(); rGc.Dispose(); rGcRes.Dispose(); rGfx.Dispose(); rTex.Dispose(); rMesh.Dispose(); rMeshNb.Dispose(); rObj.Dispose();
+        rScripts.Dispose(); rGcTemps.Dispose(); rInst.Dispose(); rPhys.Dispose(); rTot.Dispose(); rGc.Dispose(); rGcRes.Dispose(); rGfx.Dispose(); rTex.Dispose(); rMesh.Dispose(); rMeshNb.Dispose(); rObj.Dispose();
         rAlloc.Dispose(); rAllocNb.Dispose(); rDraw.Dispose(); rBatch.Dispose(); rSetPass.Dispose(); rTri.Dispose(); rVert.Dispose();
     }
 }

@@ -13,6 +13,7 @@ GameObject:
   - component: {fileID: 2157676361826705167}
   - component: {fileID: 8381330294903563696}
   - component: {fileID: 2740020896962707939}
+  - component: {fileID: 2470287397459685784}
   m_Layer: 6
   m_Name: Bombe
   m_TagString: Bomb
@@ -147,6 +148,22 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SuiviVie
   categorie: 0
+--- !u!114 &2470287397459685784
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2679983317994199638}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 53e2b6b28d94f024c9cca26e87c21b32, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ObjetLance
+  type: 2
+  valeur: -3
+  dureeVie: 1.5
+  margeSortie: 3
 --- !u!1 &2765709074668353375
 GameObject:
   m_ObjectHideFlags: 0

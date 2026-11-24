@@ -15,6 +15,7 @@ GameObject:
   - component: {fileID: 7249101919470147271}
   - component: {fileID: 689071685060161269}
   - component: {fileID: 7651574142273716774}
+  - component: {fileID: 497183587085572056}
   m_Layer: 6
   m_Name: Fruit_Banane
   m_TagString: Untagged
@@ -168,3 +169,19 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SuiviVie
   categorie: 0
+--- !u!114 &497183587085572056
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6427389105400925073}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 53e2b6b28d94f024c9cca26e87c21b32, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ObjetLance
+  type: 0
+  valeur: 1
+  dureeVie: 1.5
+  margeSortie: 3

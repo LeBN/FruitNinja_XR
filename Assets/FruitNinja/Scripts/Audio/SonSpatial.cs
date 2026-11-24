@@ -1,4 +1,4 @@
-﻿using UnityEngine;
+using UnityEngine;
 
 /// <summary>
 /// Sons d'effets en 3D : chaque son est joué depuis l'endroit où il se produit
@@ -14,16 +14,28 @@ public static class SonSpatial
     public static AudioSource Jouer(AudioClip clip, Vector3 position, float volume = 1f, float variationPitch = 0.05f)
     {
         if (clip == null) return null;
-        var go = new GameObject("Son_" + clip.name);
-        go.transform.position = position;
-        var source = go.AddComponent<AudioSource>();
-        Configurer3D(source);
-        source.clip = clip;
-        source.volume = volume * Parametres.VolumeEffets;
-        source.pitch = 1f + Random.Range(-variationPitch, variationPitch);
-        source.Play();
-        Object.Destroy(go, clip.length / source.pitch + 0.1f);
-        return source;
+        // Part 2 : source sonore réutilisée (réserve) au lieu d'un GameObject créé puis détruit par son
+        var go = ReserveObjets.Prendre(Modele, position, Quaternion.identity);
+        var son = go.GetComponent<SonPoole>();
+        son.Lancer(clip, volume * Parametres.VolumeEffets, 1f + Random.Range(-variationPitch, variationPitch));
+        return son.Source;
+    }
+
+    static GameObject modele;
+
+    /// <summary>Modèle (inactif, conservé entre les scènes) des sources sonores réutilisables.</summary>
+    static GameObject Modele
+    {
+        get
+        {
+            if (modele != null) return modele;
+            modele = new GameObject("Modele_Son3D");
+            modele.SetActive(false);
+            Object.DontDestroyOnLoad(modele);
+            Configurer3D(modele.AddComponent<AudioSource>());
+            modele.AddComponent<SonPoole>();
+            return modele;
+        }
     }
 
     /// <summary>Joue un son choisi au hasard dans une liste.</summary>

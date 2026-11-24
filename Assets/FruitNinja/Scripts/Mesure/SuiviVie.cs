@@ -10,10 +10,14 @@ public class SuiviVie : MonoBehaviour
     public Statistiques.Categorie categorie;
     private bool actif;
 
+    /// <summary>Vrai pendant qu'une réserve crée une instance (activation technique, pas une utilisation).</summary>
+    public static bool Suspendu;
+
     private void Awake() => Statistiques.Creations[(int)categorie]++;
 
     private void OnEnable()
     {
+        if (Suspendu) return;
         int c = (int)categorie;
         Statistiques.Activations[c]++;
         Statistiques.Actifs[c]++;

@@ -8046,6 +8046,7 @@ MonoBehaviour:
   fruitJuiceFXPrefab: {fileID: 169570099797509240, guid: ff675f888dbd89e44a3f88dfdda2a5b6, type: 3}
   fruitJuiceFXPrefabQuest: {fileID: 7145507426284223939, guid: ad50d161bebe5e6438da1dbdc6ec767c, type: 3}
   fxLifetime: 3
+  morceauPrefab: {fileID: 3501507852994340721, guid: b8f155601e4f225428714caddd51572c, type: 3}
   fruitCutSound: {fileID: 8300000, guid: d7fe7dd2685063b45ab36c4bc21bbf7f, type: 3}
   bombExplosionSound: {fileID: 8300000, guid: 7ba3fcbb1d2c56f4397a05af89b76baf, type: 3}
   fruitCutVolume: 0.45
@@ -8668,6 +8669,7 @@ MonoBehaviour:
   fruitJuiceFXPrefab: {fileID: 169570099797509240, guid: ff675f888dbd89e44a3f88dfdda2a5b6, type: 3}
   fruitJuiceFXPrefabQuest: {fileID: 7145507426284223939, guid: ad50d161bebe5e6438da1dbdc6ec767c, type: 3}
   fxLifetime: 3
+  morceauPrefab: {fileID: 3501507852994340721, guid: b8f155601e4f225428714caddd51572c, type: 3}
   fruitCutSound: {fileID: 8300000, guid: d7fe7dd2685063b45ab36c4bc21bbf7f, type: 3}
   bombExplosionSound: {fileID: 8300000, guid: 7ba3fcbb1d2c56f4397a05af89b76baf, type: 3}
   fruitCutVolume: 0.45
@@ -20387,6 +20389,9 @@ MonoBehaviour:
   minRandomDelay: 0.3
   minObjectsPerWave: 1
   maxObjectsPerWave: 3
+  stockParFruit: 2
+  stockPommeOr: 2
+  stockBombe: 3
 --- !u!1001 &1234350311
 PrefabInstance:
   m_ObjectHideFlags: 0

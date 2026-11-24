@@ -9811,6 +9811,7 @@ GameObject:
   - component: {fileID: 343513902371714412}
   - component: {fileID: 4981458569957636418}
   - component: {fileID: 7113397758470026534}
+  - component: {fileID: 8196333225987373102}
   m_Layer: 0
   m_Name: FX_Fruit_Jus_Quest
   m_TagString: Untagged
@@ -14663,6 +14664,19 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SuiviVie
   categorie: 1
+--- !u!114 &8196333225987373102
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7145507426284223939}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dbbfa84fd8a0b014287aeba4333f8469, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::EffetPoole
+  dureeMax: 3
 --- !u!1 &8892297034257326969
 GameObject:
   m_ObjectHideFlags: 0

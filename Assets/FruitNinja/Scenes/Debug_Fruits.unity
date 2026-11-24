@@ -4862,6 +4862,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 2000660371}
     m_Modifications:
+    - target: {fileID: 1266242484374422298, guid: 7ed7f1fd02b461a4b921fbcf4b2f37ee, type: 3}
+      propertyPath: morceauPrefab
+      value: 
+      objectReference: {fileID: 3501507852994340721, guid: b8f155601e4f225428714caddd51572c, type: 3}
     - target: {fileID: 4378426503936302955, guid: 7ed7f1fd02b461a4b921fbcf4b2f37ee, type: 3}
       propertyPath: m_LocalPosition.x
       value: 0.35

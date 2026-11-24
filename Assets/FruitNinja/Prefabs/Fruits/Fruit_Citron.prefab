@@ -15,6 +15,7 @@ GameObject:
   - component: {fileID: 1580173205782956689}
   - component: {fileID: 6240483040544903360}
   - component: {fileID: 5417837806929791899}
+  - component: {fileID: 7807089667021469464}
   m_Layer: 6
   m_Name: Fruit_Citron
   m_TagString: Untagged
@@ -168,3 +169,19 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SuiviVie
   categorie: 0
+--- !u!114 &7807089667021469464
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4649637637690234978}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 53e2b6b28d94f024c9cca26e87c21b32, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ObjetLance
+  type: 0
+  valeur: 1
+  dureeVie: 1.5
+  margeSortie: 3

@@ -1,4 +1,4 @@
-﻿using UnityEngine;
+using UnityEngine;
 using EzySlice;
 using System.Collections;
 using System.Collections.Generic;
@@ -8,7 +8,8 @@ using System.Collections.Generic;
 /// "Sliceable". Fruit -> coupé en deux + jus au point de contact ; bombe -> explosion + pénalité ;
 /// fruit de départ -> lance la partie ; fruit de difficulté -> sélection ; fruit Retour -> menu principal.
 /// Les sons sont joués en 3D au point de contact (SonSpatial).
-/// Les effets ont une variante PCVR et une variante Quest (voir PlatformFx).
+/// Part 2 : les fruits, la bombe, les morceaux et les effets viennent de la réserve (ReserveObjets) et y
+/// retournent ; un objet n'est résolu qu'une fois (ObjetLance.Resoudre), même touché par les deux sabres.
 /// </summary>
 public class SwordSlicer : MonoBehaviour
 {
@@ -29,6 +30,10 @@ public class SwordSlicer : MonoBehaviour
     public GameObject fruitJuiceFXPrefabQuest;
     public float fxLifetime = 3f;
 
+    [Header("Morceaux (réutilisés)")]
+    [Tooltip("Porte-morceau réutilisable : reçoit le maillage calculé par la coupe.")]
+    public GameObject morceauPrefab;
+
     [Header("Sons")]
     public AudioClip fruitCutSound;
     public AudioClip bombExplosionSound;
@@ -43,8 +48,9 @@ public class SwordSlicer : MonoBehaviour
     public string startButtonTag = "StartButton";
     public GameObject gameManager;
 
-    // Liste des objets deja coupes recemment
-    private HashSet<GameObject> recentlySliced = new HashSet<GameObject>();
+    // Anti-répétition pendant le passage de la lame : date de la dernière coupe de chaque objet.
+    // (Part 1 : une coroutine et un WaitForSeconds alloués à chaque coupe.)
+    private readonly Dictionary<int, float> derniereCoupe = new Dictionary<int, float>(64);
     private float sliceCooldown = 0.15f; // 150 ms d'intervalle de securite
 
     private GameObject ExplosionFx => PlatformFx.Pick(explosionVFX, explosionVFXQuest);
@@ -59,7 +65,10 @@ public class SwordSlicer : MonoBehaviour
                 gameManager = gmSearch.gameObject;
         }
 
-        Debug.Log($"[FX] {name} : variante {PlatformFx.PlatformName} (jus = {(JuiceFx ? JuiceFx.name : "aucun")}, explosion = {(ExplosionFx ? ExplosionFx.name : "aucune")})");
+        // Effets : fournis par le chargeur de la scène ; à défaut, variantes référencées ici (PlatformFx)
+        if (!EffetsJeu.Disponible(EffetsJeu.Type.Jus) && JuiceFx != null) EffetsJeu.Enregistrer(EffetsJeu.Type.Jus, JuiceFx);
+        if (!EffetsJeu.Disponible(EffetsJeu.Type.Explosion) && ExplosionFx != null) EffetsJeu.Enregistrer(EffetsJeu.Type.Explosion, ExplosionFx);
+        if (morceauPrefab != null) ReserveObjets.Prechauffer(morceauPrefab, 12);
     }
 
     void FixedUpdate()
@@ -67,26 +76,24 @@ public class SwordSlicer : MonoBehaviour
         if (Physics.Linecast(startSlicePoint.position, endSlicePoint.position, out RaycastHit hit, sliceableLayer))
         {
             GameObject target = hit.collider.gameObject;
-            if (!recentlySliced.Contains(target))
+            int id = target.GetInstanceID();
+            if (!derniereCoupe.TryGetValue(id, out float t) || Time.time - t > sliceCooldown)
             {
-                StartCoroutine(RegisterSliceCooldown(target)); // Marque cet objet comme "deja coupe" pendant un court delai
+                derniereCoupe[id] = Time.time;
                 SliceObject(target, hit.point);
             }
         }
-    }
-
-    private IEnumerator RegisterSliceCooldown(GameObject obj)
-    {
-        recentlySliced.Add(obj);
-        yield return new WaitForSeconds(sliceCooldown);
-        recentlySliced.Remove(obj);
     }
 
     public void SliceObject(GameObject target) => SliceObject(target, target != null ? target.transform.position : Vector3.zero);
 
     public void SliceObject(GameObject target, Vector3 contactPoint)
     {
-        if (target == null) return;
+        if (target == null || !target.activeInHierarchy) return;
+
+        // Objet lancé déjà résolu (coupé ou explosé, éventuellement par l'autre sabre) : rien à recompter
+        target.TryGetComponent(out ObjetLance lance);
+        if (lance != null && lance.Resolu) return;
 
         GameManager gm = gameManager != null ? gameManager.GetComponent<GameManager>() : null;
 
@@ -96,17 +103,18 @@ public class SwordSlicer : MonoBehaviour
             if (gm != null)
                 gm.StartGame();
 
-            SpawnFx(JuiceFx, contactPoint, FruitColor(target));
+            EffetsJeu.Jouer(EffetsJeu.Type.Jus, contactPoint, FruitColor(target));
             PlaySound(fruitCutSound, contactPoint, fruitCutVolume);
-            Destroy(target);
+            Destroy(target);   // fruit START : un seul par partie, il n'est pas mis en réserve
             return;
         }
 
         // Bombe : explosion au point de contact + pénalité (score, texte, vibration)
         if (target.CompareTag(bombTag))
         {
+            if (lance != null) lance.Resoudre(ObjetLance.Etat.Explose);
             PlaySound(bombExplosionSound, contactPoint);
-            SpawnFx(ExplosionFx, contactPoint, null);
+            EffetsJeu.Jouer(EffetsJeu.Type.Explosion, contactPoint);
             PenaltyPopup.Spawn(contactPoint + Vector3.up * 0.15f, "-" + bombPenalty, new Color(1f, 0.2f, 0.15f));
             Vibrations.Envoyer(bombHapticAmplitude, bombHapticDuration);
 
@@ -116,7 +124,7 @@ public class SwordSlicer : MonoBehaviour
                 gm.ResetFruitsOnBomb();
             }
 
-            Destroy(target);
+            ReserveObjets.Rendre(target);
             return;
         }
 
@@ -138,13 +146,14 @@ public class SwordSlicer : MonoBehaviour
             return;
         }
 
-        // Fruit normal
+        // Fruit normal (ou pomme d'or) : coupé, compté une seule fois, rendu à la réserve
         if (!SliceIntoPieces(target, contactPoint)) return;
+        if (lance != null) lance.Resoudre(ObjetLance.Etat.Coupe);
 
         if (gm != null)
-            gm.AddScore(1);
+            gm.AddScore(lance != null ? lance.valeur : 1);
 
-        Destroy(target);
+        ReserveObjets.Rendre(target);
     }
 
     // Coupe l'objet en deux moitiés physiques, joue le son et l'effet de jus au point de contact.
@@ -154,24 +163,52 @@ public class SwordSlicer : MonoBehaviour
         SlicedHull hull = target.Slice(target.transform.position, Vector3.up, crossSectionMaterial);
         if (hull == null) return false;
 
-        GameObject upperHull = hull.CreateUpperHull(target, crossSectionMaterial);
-        GameObject lowerHull = hull.CreateLowerHull(target, crossSectionMaterial);
-
-        // EzySlice recopie la position LOCALE du fruit sur des objets créés à la racine de la scène :
-        // pour un fruit rangé dans un parent (menu de difficulté), les morceaux apparaissaient ailleurs.
-        PlaceLikeOriginal(upperHull, target.transform);
-        PlaceLikeOriginal(lowerHull, target.transform);
-
         Rigidbody originalRb = target.GetComponent<Rigidbody>();
         Vector3 originalVelocity = originalRb ? originalRb.linearVelocity : Vector3.zero;
         Vector3 originalAngularVelocity = originalRb ? originalRb.angularVelocity : Vector3.zero;
 
-        AddPhysicsToSlice(upperHull, originalVelocity, originalAngularVelocity);
-        AddPhysicsToSlice(lowerHull, originalVelocity, originalAngularVelocity);
+        if (morceauPrefab != null)
+        {
+            // Part 2 : les maillages calculés par EzySlice sont posés sur des porte-morceaux réutilisés
+            // (position et échelle MONDE du fruit, même pour un fruit rangé dans un parent)
+            int sous = hull.upperHull != null ? hull.upperHull.subMeshCount : hull.lowerHull != null ? hull.lowerHull.subMeshCount : 1;
+            Material[] mats = target.TryGetComponent(out ObjetLance l) ? l.MateriauxCoupe(crossSectionMaterial, sous) : MateriauxCoupe(target, sous);
+            PoserMorceau(hull.upperHull, mats, target.transform, originalVelocity, originalAngularVelocity);
+            PoserMorceau(hull.lowerHull, mats, target.transform, originalVelocity, originalAngularVelocity);
+        }
+        else
+        {
+            GameObject upperHull = hull.CreateUpperHull(target, crossSectionMaterial);
+            GameObject lowerHull = hull.CreateLowerHull(target, crossSectionMaterial);
+            PlaceLikeOriginal(upperHull, target.transform);
+            PlaceLikeOriginal(lowerHull, target.transform);
+            AddPhysicsToSlice(upperHull, originalVelocity, originalAngularVelocity);
+            AddPhysicsToSlice(lowerHull, originalVelocity, originalAngularVelocity);
+        }
 
         PlaySound(fruitCutSound, contactPoint, fruitCutVolume);
-        SpawnFx(JuiceFx, contactPoint, FruitColor(target));
+        EffetsJeu.Jouer(EffetsJeu.Type.Jus, contactPoint, FruitColor(target));
         return true;
+    }
+
+    private void PoserMorceau(Mesh maillage, Material[] mats, Transform original, Vector3 vitesse, Vector3 vitesseAngulaire)
+    {
+        if (maillage == null) return;
+        var go = ReserveObjets.Prendre(morceauPrefab, original.position, original.rotation);
+        var m = go.GetComponent<MorceauFruit>();
+        m.Habiller(maillage, mats, original.lossyScale, vitesse, vitesseAngulaire);
+        m.Corps.AddExplosionForce(cutForce, go.transform.position, 5f);
+        m.Corps.AddTorque(Random.insideUnitSphere * 3f, ForceMode.Impulse);
+    }
+
+    private Material[] MateriauxCoupe(GameObject original, int sousMaillages)
+    {
+        var shared = original.GetComponent<MeshRenderer>().sharedMaterials;
+        if (sousMaillages <= shared.Length) return shared;
+        var mats = new Material[shared.Length + 1];
+        System.Array.Copy(shared, mats, shared.Length);
+        mats[shared.Length] = crossSectionMaterial;
+        return mats;
     }
 
     private static void PlaceLikeOriginal(GameObject piece, Transform original)
@@ -190,28 +227,6 @@ public class SwordSlicer : MonoBehaviour
         if (mat.HasProperty("_BaseColor")) return mat.GetColor("_BaseColor");
         if (mat.HasProperty("_Color")) return mat.color;
         return null;
-    }
-
-    // Instancie un effet et, si une couleur est donnée, teinte tous ses sous-systèmes (jus du fruit).
-    private void SpawnFx(GameObject prefab, Vector3 position, Color? tint)
-    {
-        if (prefab == null) return;
-        GameObject fx = Instantiate(prefab, position, Quaternion.identity);
-
-        if (tint.HasValue)
-        {
-            foreach (var ps in fx.GetComponentsInChildren<ParticleSystem>(true))
-            {
-                var main = ps.main;
-                var c = main.startColor.color;
-                main.startColor = new Color(tint.Value.r * c.r, tint.Value.g * c.g, tint.Value.b * c.b, c.a);
-            }
-        }
-
-        foreach (var ps in fx.GetComponentsInChildren<ParticleSystem>(true))
-            if (ps.main.playOnAwake == false) ps.Play();
-
-        Destroy(fx, fxLifetime);
     }
 
     private void AddPhysicsToSlice(GameObject slicedObject, Vector3 inheritedVelocity, Vector3 inheritedAngularVelocity)

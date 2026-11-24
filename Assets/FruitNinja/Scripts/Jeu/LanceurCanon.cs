@@ -162,8 +162,8 @@ public class LanceurCanon : MonoBehaviour
     private void Fumee(Vector3 position, float taille)
     {
         if (fumeePrefab == null) return;
-        var fx = Instantiate(fumeePrefab, position, Quaternion.identity);
-        fx.transform.localScale = Vector3.one * taille;
-        Destroy(fx, 2.5f);
+        // Part 2 : fumée réutilisée (réserve) au lieu d'être créée puis détruite à chaque tir
+        var fx = EffetsJeu.JouerPrefab(fumeePrefab, position);
+        if (fx != null) fx.transform.localScale = Vector3.one * taille;
     }
 }

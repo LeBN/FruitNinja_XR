@@ -1,0 +1,74 @@
+using UnityEngine;
+
+/// <summary>
+/// Données de jeu d'un objet lancé (fruit, pomme d'or, bombe), remises à zéro à chaque réutilisation :
+/// type, valeur, état (en vol, coupé, explosé, sorti), durée de vie.
+/// <see cref="Resoudre"/> garantit qu'un objet n'est compté qu'une fois, même touché par les deux
+/// sabres au même instant. L'objet retourne seul dans sa réserve à la fin de sa durée de vie ou
+/// s'il sort de la zone de jeu.
+/// </summary>
+public class ObjetLance : MonoBehaviour, IReinitialisable
+{
+    public enum Type { Fruit, Bonus, Bombe }
+    public enum Etat { EnVol, Coupe, Explose, Sorti }
+
+    public Type type = Type.Fruit;
+    [Tooltip("Points gagnés (fruit, bonus) ou perdus (bombe) quand l'objet est résolu.")]
+    public int valeur = 1;
+    [Tooltip("Durée de vie après le lancer (s), comme en Part 1.")]
+    public float dureeVie = 1.5f;
+    [Tooltip("Retour à la réserve si l'objet tombe plus bas que son point de départ moins cette marge (m).")]
+    public float margeSortie = 3f;
+
+    public Etat EtatActuel { get; private set; }
+    public bool Resolu => EtatActuel != Etat.EnVol;
+
+    float minuteur;
+    float altitudeDepart;
+    Material[] materiauxCoupe;
+
+    public void OnPrendre()
+    {
+        EtatActuel = Etat.EnVol;
+        minuteur = dureeVie;
+        altitudeDepart = transform.position.y;
+    }
+
+    public void OnRendre() { }
+
+    /// <summary>
+    /// Marque l'objet comme résolu. Renvoie false s'il l'était déjà : le second sabre ne recompte rien.
+    /// </summary>
+    public bool Resoudre(Etat etat)
+    {
+        if (Resolu) return false;
+        EtatActuel = etat;
+        return true;
+    }
+
+    void Update()
+    {
+        if (Resolu) return;
+        minuteur -= Time.deltaTime;
+        if (minuteur <= 0f || transform.position.y < altitudeDepart - margeSortie)
+        {
+            EtatActuel = Etat.Sorti;
+            ReserveObjets.Rendre(gameObject);
+        }
+    }
+
+    /// <summary>Matériaux des morceaux (ceux du fruit + la face de coupe), calculés une seule fois.</summary>
+    public Material[] MateriauxCoupe(Material faceCoupe, int sousMaillages)
+    {
+        if (materiauxCoupe != null) return materiauxCoupe;
+        var origine = GetComponent<Renderer>().sharedMaterials;
+        if (sousMaillages <= origine.Length) materiauxCoupe = origine;
+        else
+        {
+            materiauxCoupe = new Material[origine.Length + 1];
+            System.Array.Copy(origine, materiauxCoupe, origine.Length);
+            materiauxCoupe[origine.Length] = faceCoupe;
+        }
+        return materiauxCoupe;
+    }
+}

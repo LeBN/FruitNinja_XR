@@ -9820,6 +9820,7 @@ GameObject:
   - component: {fileID: 448118170639699590}
   - component: {fileID: 6861662269368160356}
   - component: {fileID: 6374879869423154474}
+  - component: {fileID: 5590367524078611184}
   m_Layer: 0
   m_Name: FX_Bombe_Explosion_Quest
   m_TagString: Untagged
@@ -14670,6 +14671,19 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SuiviVie
   categorie: 1
+--- !u!114 &5590367524078611184
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2140648402908353288}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dbbfa84fd8a0b014287aeba4333f8469, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::EffetPoole
+  dureeMax: 3
 --- !u!1 &5877221745244121085
 GameObject:
   m_ObjectHideFlags: 0

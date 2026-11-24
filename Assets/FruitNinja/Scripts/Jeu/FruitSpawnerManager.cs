@@ -1,4 +1,4 @@
-﻿using UnityEngine;
+using UnityEngine;
 using System.Collections;
 
 public class FruitSpawnerManager : MonoBehaviour
@@ -22,7 +22,21 @@ public class FruitSpawnerManager : MonoBehaviour
     public int minObjectsPerWave = 1;
     public int maxObjectsPerWave = 3;
 
+    [Header("Réserves (Object Pooling)")]
+    [Tooltip("Stock initial par prefab de fruit. 10 types de fruits ; pic mesuré en Normal : 3 objets en vol, Hardcore : 8 au plus.")]
+    public int stockParFruit = 2;
+    public int stockPommeOr = 2;
+    public int stockBombe = 3;
+
     private bool spawningActive = false;
+
+    private void Start()
+    {
+        // Stock initial préparé pendant le chargement de la scène (pas d'instanciation en pleine partie)
+        foreach (var f in fruitPrefabs) ReserveObjets.Prechauffer(f, stockParFruit);
+        ReserveObjets.Prechauffer(goldenFruitPrefab, stockPommeOr);
+        ReserveObjets.Prechauffer(bombPrefab, stockBombe);
+    }
 
     private IEnumerator SpawnRoutine()
     {
@@ -72,10 +86,8 @@ public class FruitSpawnerManager : MonoBehaviour
     private void LaunchObject(GameObject prefabToSpawn, Vector3 spawnPos)
     {
         if (!spawningActive) return;
-        GameObject obj = Instantiate(prefabToSpawn, spawnPos, Quaternion.identity);
-
-        // Auto-destruction après 1,5 s
-        Destroy(obj, 1.5f);
+        // Réutilise un objet de la réserve (instance inactive) ; il y retourne seul après 1,5 s (ObjetLance)
+        GameObject obj = ReserveObjets.Prendre(prefabToSpawn, spawnPos, Quaternion.identity);
 
         Rigidbody rb = obj.GetComponent<Rigidbody>();
         if (rb != null)

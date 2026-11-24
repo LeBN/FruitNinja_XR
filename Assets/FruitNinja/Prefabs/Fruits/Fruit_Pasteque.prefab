@@ -15,6 +15,7 @@ GameObject:
   - component: {fileID: 6774630280875706705}
   - component: {fileID: 122585270139435329}
   - component: {fileID: 8617799849475695275}
+  - component: {fileID: 5938865982383661474}
   m_Layer: 6
   m_Name: Fruit_Pasteque
   m_TagString: Untagged
@@ -168,3 +169,19 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SuiviVie
   categorie: 0
+--- !u!114 &5938865982383661474
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6453551087095173443}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 53e2b6b28d94f024c9cca26e87c21b32, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ObjetLance
+  type: 0
+  valeur: 1
+  dureeVie: 1.5
+  margeSortie: 3

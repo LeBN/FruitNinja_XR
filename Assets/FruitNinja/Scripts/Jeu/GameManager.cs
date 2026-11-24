@@ -1,4 +1,4 @@
-﻿using System.Collections;
+using System.Collections;
 using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
@@ -203,11 +203,8 @@ public class GameManager : MonoBehaviour
         if (music != null)
             music.OnGameEnd();
 
-        foreach (var rb in FindObjectsByType<Rigidbody>(FindObjectsSortMode.None))
-        {
-            if (rb.CompareTag("Sliceable") || rb.CompareTag("Bomb"))
-                Destroy(rb.gameObject);
-        }
+        // Fin de partie : tous les objets lancés encore en vol retournent dans la réserve
+        ReserveObjets.RendreTous(EstObjetLance);
 
         // Le menu de difficulté réapparaît pour pouvoir changer avant la prochaine partie
         if (difficultySelector != null)
@@ -309,14 +306,20 @@ public class GameManager : MonoBehaviour
     }
 
 
+    /// <summary>
+    /// Bombe coupée : tous les fruits en l'air disparaissent (règle du jeu). En Part 1, ce code cherchait
+    /// le tag « Sliceable », que les fruits n'ont pas : les fruits restaient en l'air.
+    /// </summary>
     public void ResetFruitsOnBomb()
     {
-        foreach (var rb in FindObjectsOfType<Rigidbody>())
-        {
-            if (rb.CompareTag("Sliceable"))
-                Destroy(rb.gameObject);
-        }
+        ReserveObjets.RendreTous(EstFruitEnVol);
     }
+
+    public int Score => score;
+    public bool PartieEnCours => gameStarted;
+
+    static readonly System.Predicate<ObjetPoole> EstObjetLance = o => o.TryGetComponent(out ObjetLance _);
+    static readonly System.Predicate<ObjetPoole> EstFruitEnVol = o => o.TryGetComponent(out ObjetLance l) && l.type != ObjetLance.Type.Bombe && !l.Resolu;
 
     private void UpdateScoreUI()
     {

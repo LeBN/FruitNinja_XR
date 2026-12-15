@@ -230,6 +230,10 @@ Les autres dossiers à la racine d'`Assets` (`Samples`, `TextMesh Pro`, `XR`, `X
 | 9 | [Assets et licences](docs/09-assets-et-licences.md) | d'où vient chaque ressource et ce qui est versionné |
 | 10 | [Utilisation de l'IA](docs/10-utilisation-ia.md) | ce que l'IA a produit, comment, et ses limites |
 | TP | [Rendu du TP – Part 1](docs/tp/rendu-part1.md) | les Tasks 1 à 5 du sujet, point par point |
+| TP | [Rendu du TP – Part 2](docs/tp/rendu-part2.md) | pooling, Addressables, mesures Part 1 / Part 2, scène high poly face à une GTX 1060 |
+| 11 | [Object Pooling](docs/11-pooling.md) | instancier, créer, détruire, réutiliser : les réserves d'objets |
+| 12 | [Addressables](docs/12-addressables.md) | charger la bonne variante selon la plateforme, cycle de vie |
+| 13 | [Mesures et performances](docs/13-mesures-performances.md) | le banc automatique, le protocole, les outils |
 
 ---
 

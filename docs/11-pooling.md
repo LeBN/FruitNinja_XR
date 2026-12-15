@@ -38,7 +38,7 @@ Le maillage, les textures et les matériaux, eux, **ne sont pas copiés** : tout
 
 `Destroy(objet)` fait le chemin inverse à la fin de l'image : désinscription de la physique et du rendu, libération des composants. Les objets C# des scripts deviennent des **déchets** que le **ramasse-miettes** (*garbage collector*, GC) devra parcourir et libérer plus tard. Quand il passe, il peut bloquer le jeu quelques millisecondes : en VR, c'est une **image manquée**, donc une saccade perceptible.
 
-En Part 1, une partie de 60 s en Normal créait et détruisait environ **65 objets lancés, 60 effets, 120 morceaux et 200 sons**.
+En Part 1, une partie de 60 s en Normal créait et détruisait environ **60 objets lancés et 55 effets** (mesuré), plus les morceaux de chaque coupe et un objet par son joué.
 
 ## Le principe du pool
 

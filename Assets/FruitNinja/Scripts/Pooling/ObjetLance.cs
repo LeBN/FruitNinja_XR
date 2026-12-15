@@ -25,6 +25,7 @@ public class ObjetLance : MonoBehaviour, IReinitialisable
 
     float minuteur;
     float altitudeDepart;
+    bool gereParReserve;
     Material[] materiauxCoupe;
 
     public void OnPrendre()
@@ -32,9 +33,10 @@ public class ObjetLance : MonoBehaviour, IReinitialisable
         EtatActuel = Etat.EnVol;
         minuteur = dureeVie;
         altitudeDepart = transform.position.y;
+        gereParReserve = true;
     }
 
-    public void OnRendre() { }
+    public void OnRendre() => gereParReserve = false;
 
     /// <summary>
     /// Marque l'objet comme résolu. Renvoie false s'il l'était déjà : le second sabre ne recompte rien.
@@ -48,7 +50,8 @@ public class ObjetLance : MonoBehaviour, IReinitialisable
 
     void Update()
     {
-        if (Resolu) return;
+        // Objet posé hors réserve (socle de la galerie de debug) : pas de durée de vie
+        if (Resolu || !gereParReserve) return;
         minuteur -= Time.deltaTime;
         if (minuteur <= 0f || transform.position.y < altitudeDepart - margeSortie)
         {

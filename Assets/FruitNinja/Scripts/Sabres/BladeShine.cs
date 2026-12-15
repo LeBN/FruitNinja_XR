@@ -22,6 +22,14 @@ public class BladeShine : MonoBehaviour
         SetProgress(-1f);
     }
 
+    /// <summary>Relie le reflet au visuel du sabre chargé à l'exécution (variante PCVR ou Quest).</summary>
+    public void Relier(Renderer rendu)
+    {
+        target = rendu;
+        if (block == null) block = new MaterialPropertyBlock();
+        SetProgress(-1f);
+    }
+
     /// <summary>Lance un balayage de la garde à la pointe en <paramref name="duration"/> secondes.</summary>
     public void Play(float duration)
     {

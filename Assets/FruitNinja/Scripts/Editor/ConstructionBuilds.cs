@@ -3,6 +3,10 @@ using System;
 using System.IO;
 using System.Linq;
 using UnityEditor;
+using UnityEditor.AddressableAssets;
+using UnityEditor.AddressableAssets.Build;
+using UnityEditor.AddressableAssets.Settings;
+using UnityEditor.AddressableAssets.Settings.GroupSchemas;
 using UnityEditor.Build.Reporting;
 using UnityEngine;
 
@@ -19,6 +23,10 @@ using UnityEngine;
 /// les données du jeu sur le casque (classement, réglages). Sans ce fichier, Unity signe avec la clé
 /// de débogage de la machine. La clé du projet est une copie de la clé de débogage d'origine
 /// (mot de passe « android », alias « androiddebugkey ») : même signature que les APK déjà installés.
+///
+/// Addressables : avant chaque build, seuls les groupes de la plateforme cible sont inclus
+/// (« *_PCVR » pour Windows, « *_Quest » pour Android), puis le contenu Addressables est généré.
+/// Le nom d'un groupe ne filtre rien à lui seul : c'est le réglage « Include In Build » qui décide.
 /// </summary>
 public static class ConstructionBuilds
 {
@@ -84,9 +92,44 @@ public static class ConstructionBuilds
     ///   FRUITNINJA_NOM=texte     nom affiché de l'application.
     /// Les réglages d'origine sont remis après le build.
     /// </summary>
+    /// <summary>Inclut seulement les groupes de la plateforme, génère le contenu Addressables, liste les bundles.</summary>
+    public static bool GenererAddressables(BuildTarget cible)
+    {
+        var reglages = AddressableAssetSettingsDefaultObject.Settings;
+        if (reglages == null) { Debug.LogWarning("[Build] pas de réglages Addressables"); return true; }
+        string garder = cible == BuildTarget.Android ? "_Quest" : "_PCVR";
+        string exclure = cible == BuildTarget.Android ? "_PCVR" : "_Quest";
+        foreach (var g in reglages.groups)
+        {
+            var schema = g != null ? g.GetSchema<BundledAssetGroupSchema>() : null;
+            if (schema == null) continue;
+            schema.IncludeInBuild = !g.Name.EndsWith(exclure);
+            Debug.Log($"[Build] Addressables : groupe {g.Name} {(schema.IncludeInBuild ? "INCLUS" : "exclu")} ({g.entries.Count} entrée(s))");
+        }
+        AddressableAssetSettings.BuildPlayerContent(out AddressablesPlayerBuildResult resultat);
+        if (!string.IsNullOrEmpty(resultat.Error)) { Debug.LogError("[Build] Addressables : " + resultat.Error); return false; }
+        foreach (var b in resultat.AssetBundleBuildResults)
+            Debug.Log($"[Build] Addressables : bundle {Path.GetFileName(b.FilePath)} (groupe {b.SourceAssetGroup?.Name}, {new FileInfo(b.FilePath).Length / 1024f:0} Ko)");
+        Debug.Log($"[Build] Addressables générés pour {cible} (groupes « *{garder} ») en {resultat.Duration:0.0} s");
+        return true;
+    }
+
+    static void RetablirAddressables()
+    {
+        var reglages = AddressableAssetSettingsDefaultObject.Settings;
+        if (reglages == null) return;
+        foreach (var g in reglages.groups)
+        {
+            var schema = g != null ? g.GetSchema<BundledAssetGroupSchema>() : null;
+            if (schema != null) schema.IncludeInBuild = true;
+        }
+        AssetDatabase.SaveAssets();
+    }
+
     static BuildResult Construire(BuildTarget cible, string chemin)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(chemin));
+        if (!GenererAddressables(cible)) { RetablirAddressables(); return BuildResult.Failed; }
         var scenes = Scenes.Where(File.Exists).ToArray();
         bool dev = Environment.GetEnvironmentVariable("FRUITNINJA_DEV") == "1";
         string suffixe = Environment.GetEnvironmentVariable("FRUITNINJA_ID");
@@ -109,6 +152,7 @@ public static class ConstructionBuilds
         {
             PlayerSettings.SetApplicationIdentifier(cibleNommee, idOrigine);
             PlayerSettings.productName = nomOrigine;
+            RetablirAddressables();
             AssetDatabase.SaveAssets();
         }
     }

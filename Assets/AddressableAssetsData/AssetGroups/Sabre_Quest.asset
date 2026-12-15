@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bbb281ee3bf0b054c82ac2347e9e782c, type: 3}
+  m_Name: Sabre_Quest
+  m_EditorClassIdentifier: Unity.Addressables.Editor::UnityEditor.AddressableAssets.Settings.AddressableAssetGroup
+  m_GroupName: Sabre_Quest
+  m_GUID: 37766e701ad9aad43b097737b630ae1c
+  m_SerializeEntries:
+  - m_GUID: 3c63b2e3b559c80418e064e18149774d
+    m_Address: Sabre/Quest
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - quest
+    - sabre
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
+  m_ReadOnly: 0
+  m_Settings: {fileID: 11400000, guid: 8fcf239677e9bf246b3766f90269f4ec, type: 2}
+  m_SchemaSet:
+    m_Schemas:
+    - {fileID: 11400000, guid: eedae32b2dd8b694fbd2e6d43d7a58ac, type: 2}
+    - {fileID: 11400000, guid: 999bdadca3e85264980deaba6651d116, type: 2}
+    m_SchemaDisplayOrder:
+    - Sabre_Quest_BundledAssetGroupSchema
+    - Sabre_Quest_ContentUpdateGroupSchema
+  m_IncludeInBuild: 1
+  m_IncludeInBuildMigrated: 1

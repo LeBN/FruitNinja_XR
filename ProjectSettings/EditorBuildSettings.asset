@@ -22,6 +22,7 @@ EditorBuildSettings:
     guid: 6778b82e782996d49b047e50222e3f5e
   m_configObjects:
     Unity.XR.Oculus.Settings: {fileID: 11400000, guid: 774887edcdf6fc746aa525e3ff957891, type: 2}
+    com.unity.addressableassets: {fileID: 11400000, guid: b2ba30a0bf8faed4981f8bcf79d1e84c, type: 2}
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
     com.unity.xr.arfoundation.simulation_settings: {fileID: 11400000, guid: a0b3866ecfec817488b8f673817907d7, type: 2}
     com.unity.xr.management.loader_settings: {fileID: 11400000, guid: c9e0195e593995f4cac3015be91a8fce, type: 2}

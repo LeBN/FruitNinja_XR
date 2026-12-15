@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bbb281ee3bf0b054c82ac2347e9e782c, type: 3}
+  m_Name: Sabre_PCVR
+  m_EditorClassIdentifier: Unity.Addressables.Editor::UnityEditor.AddressableAssets.Settings.AddressableAssetGroup
+  m_GroupName: Sabre_PCVR
+  m_GUID: 1365e1accdba9574e99704d176610e64
+  m_SerializeEntries:
+  - m_GUID: a1dc0121bfcf59b4ebbbbfeefdfeb8a2
+    m_Address: Sabre/PCVR
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - pcvr
+    - sabre
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
+  m_ReadOnly: 0
+  m_Settings: {fileID: 11400000, guid: 8fcf239677e9bf246b3766f90269f4ec, type: 2}
+  m_SchemaSet:
+    m_Schemas:
+    - {fileID: 11400000, guid: 97b302718a8c44740930f97bd14180c5, type: 2}
+    - {fileID: 11400000, guid: 9c21289f010f78047adaae21b1084dc5, type: 2}
+    m_SchemaDisplayOrder:
+    - Sabre_PCVR_BundledAssetGroupSchema
+    - Sabre_PCVR_ContentUpdateGroupSchema
+  m_IncludeInBuild: 1
+  m_IncludeInBuildMigrated: 1

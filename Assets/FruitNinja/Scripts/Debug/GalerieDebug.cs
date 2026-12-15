@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.Globalization;
 using TMPro;
 using UnityEngine;
+using UnityEngine.AddressableAssets;
+using UnityEngine.ResourceManagement.AsyncOperations;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
@@ -26,11 +28,19 @@ public class GalerieDebug : MonoBehaviour
     public float forceLancer = 5.5f;
     public float dureeVieLancer = 4f;
 
-    [Header("Effets (PC à gauche, Quest à droite)")]
+    [Header("Effets (PC à gauche, Quest à droite), chargés par les Addressables")]
     public Transform pointFxPC;
     public Transform pointFxQuest;
     public Transform pointStart;
-    public GameObject fxJusPC, fxJusQuest, fxExplosionPC, fxExplosionQuest, fxFumee;
+    public GameObject fxFumee;
+    [Tooltip("Texte de l'onglet Réserves : pools et chargements en direct.")]
+    public TMP_Text texteReserves;
+
+    // Les deux variantes sont demandées : celle qui n'est pas incluse dans ce build échoue (filtrage visible)
+    static readonly string[] Adresses = { "FX/Jus/PCVR", "FX/Jus/Quest", "FX/Explosion/PCVR", "FX/Explosion/Quest" };
+    readonly AsyncOperationHandle<GameObject>[] handles = new AsyncOperationHandle<GameObject>[4];
+    readonly string[] etatsVariantes = new string[4];
+    float prochainAffichage;
 
     [Header("Sons et musiques")]
     public AudioClip[] sons;
@@ -81,9 +91,43 @@ public class GalerieDebug : MonoBehaviour
         }
         MajTextesOr();
         Onglet(0);
+        for (int i = 0; i < Adresses.Length; i++)
+        {
+            int k = i;
+            etatsVariantes[k] = "chargement...";
+            handles[k] = Addressables.LoadAssetAsync<GameObject>(Adresses[k]);
+            handles[k].Completed += h => etatsVariantes[k] = h.Status == AsyncOperationStatus.Succeeded ? "chargée" : "non incluse dans ce build";
+        }
     }
 
-    private void OnDestroy() => RestaurerOr();
+    GameObject Variante(int i) => handles[i].IsValid() && handles[i].Status == AsyncOperationStatus.Succeeded ? handles[i].Result : null;
+
+    private void OnDestroy()
+    {
+        RestaurerOr();
+        // Clones des variantes détruits, puis handles libérés après la fermeture de la scène
+        for (int i = 0; i < handles.Length; i++)
+        {
+            var prefab = Variante(i);
+            if (prefab != null) ReserveObjets.Vider(prefab, false);
+            LiberationAddressables.ApresFermetureScene(handles[i]);
+        }
+    }
+
+    private void Update()
+    {
+        if (texteReserves == null || !texteReserves.gameObject.activeInHierarchy || Time.unscaledTime < prochainAffichage) return;
+        prochainAffichage = Time.unscaledTime + 0.5f;
+        var sb = new System.Text.StringBuilder(1024);
+        sb.Append("<b>Chargements</b>\nEffets : ").Append(ChargeurEffets.Etat).Append("\nSabres : ").Append(ChargeurSabres.Etat).Append('\n');
+        for (int i = 0; i < Adresses.Length; i++) sb.Append(Adresses[i]).Append(" : ").Append(etatsVariantes[i]).Append(i % 2 == 1 ? "\n" : "    ");
+        sb.Append("\n<b>Réserves</b>  (actifs / inactifs / total · créations · réutilisations)\n");
+        if (ReserveObjets.Existe)
+            foreach (var p in ReserveObjets.Instance.Pools)
+                sb.Append(p.prefab != null ? p.prefab.name : "?").Append(" : ").Append(p.Actifs).Append(" / ").Append(p.Inactifs).Append(" / ").Append(p.Total)
+                  .Append(" · ").Append(p.creations).Append(" · ").Append(p.reutilisations).Append('\n');
+        texteReserves.text = sb.ToString();
+    }
     private void OnApplicationQuit() => RestaurerOr();
 
     private void Relier(BoutonDebug b)
@@ -109,6 +153,7 @@ public class GalerieDebug : MonoBehaviour
             case "scene": SceneManager.LoadScene(param); break;
             case "or": ActionOr(param); break;
             case "socles": foreach (var s in FindObjectsByType<SocleDebug>(FindObjectsSortMode.None)) s.Faire(); break;
+            case "addr": Recharger(param == "echec"); break;
         }
     }
 
@@ -176,10 +221,10 @@ public class GalerieDebug : MonoBehaviour
     {
         switch (quoi)
         {
-            case "jus": Paire(fxJusPC, fxJusQuest, new Color(0.9f, 0.15f, 0.2f)); break;
-            case "explosion": Paire(fxExplosionPC, fxExplosionQuest, null); break;
+            case "jus": Paire(Variante(0), Variante(1), new Color(0.9f, 0.15f, 0.2f)); break;
+            case "explosion": Paire(Variante(2), Variante(3), null); break;
             case "fumee":
-                if (fxFumee != null) { Detruire(Instantiate(fxFumee, pointFxPC.position, Quaternion.identity)); Detruire(Instantiate(fxFumee, pointFxQuest.position, Quaternion.identity)); }
+                if (fxFumee != null) { EffetsJeu.JouerPrefab(fxFumee, pointFxPC.position); EffetsJeu.JouerPrefab(fxFumee, pointFxQuest.position); }
                 break;
             case "canons": foreach (var c in canons) c.Lancer(() => { }); break;
             case "reflet":
@@ -194,22 +239,23 @@ public class GalerieDebug : MonoBehaviour
         }
     }
 
+    // Variante absente du build : un texte le signale à la place de l'effet
     private void Paire(GameObject pc, GameObject quest, Color? couleur)
     {
-        if (pc != null) Colorer(Detruire(Instantiate(pc, pointFxPC.position, Quaternion.identity)), couleur);
-        if (quest != null) Colorer(Detruire(Instantiate(quest, pointFxQuest.position, Quaternion.identity)), couleur);
+        if (pc != null) EffetsJeu.JouerPrefab(pc, pointFxPC.position, couleur);
+        else PenaltyPopup.Spawn(pointFxPC.position, "non inclus", new Color(1f, 0.6f, 0.2f), 0.6f);
+        if (quest != null) EffetsJeu.JouerPrefab(quest, pointFxQuest.position, couleur);
+        else PenaltyPopup.Spawn(pointFxQuest.position, "non inclus", new Color(1f, 0.6f, 0.2f), 0.6f);
     }
 
-    private static GameObject Detruire(GameObject go) { Destroy(go, 4f); return go; }
-
-    private static void Colorer(GameObject fx, Color? couleur)
+    // Recharge les effets de la scène, éventuellement avec un échec simulé (adresse inexistante)
+    private void Recharger(bool echec)
     {
-        if (fx == null || couleur == null) return;
-        foreach (var ps in fx.GetComponentsInChildren<ParticleSystem>())
-        {
-            var main = ps.main;
-            main.startColor = couleur.Value;
-        }
+        foreach (var c in FindObjectsByType<ChargeurEffets>(FindObjectsSortMode.None)) Destroy(c.gameObject);
+        var go = new GameObject("ChargeurEffets");
+        go.SetActive(false);
+        go.AddComponent<ChargeurEffets>().simulerEchec = echec;
+        go.SetActive(true);
     }
 
     // ---------- Sons, musiques, vibrations ----------

@@ -1,0 +1,44 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bbb281ee3bf0b054c82ac2347e9e782c, type: 3}
+  m_Name: FX_Quest
+  m_EditorClassIdentifier: Unity.Addressables.Editor::UnityEditor.AddressableAssets.Settings.AddressableAssetGroup
+  m_GroupName: FX_Quest
+  m_GUID: 24eb8198769381048b4c26db76456cfc
+  m_SerializeEntries:
+  - m_GUID: ad50d161bebe5e6438da1dbdc6ec767c
+    m_Address: FX/Jus/Quest
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - fx
+    - quest
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
+  - m_GUID: e654f9c51b4140140bec88bb7f203e58
+    m_Address: FX/Explosion/Quest
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - fx
+    - quest
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
+  m_ReadOnly: 0
+  m_Settings: {fileID: 11400000, guid: 8fcf239677e9bf246b3766f90269f4ec, type: 2}
+  m_SchemaSet:
+    m_Schemas:
+    - {fileID: 11400000, guid: 8eb5e8d686ffa5d47b13b739cd6adbf0, type: 2}
+    - {fileID: 11400000, guid: 0253968198dfe0845b32d254fa99d8db, type: 2}
+    m_SchemaDisplayOrder:
+    - FX_Quest_BundledAssetGroupSchema
+    - FX_Quest_ContentUpdateGroupSchema
+  m_IncludeInBuild: 1
+  m_IncludeInBuildMigrated: 1

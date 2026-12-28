@@ -1,6 +1,6 @@
 # 1. Architecture
 
-> **En bref** : le jeu tient en **5 scènes** et une trentaine de petits scripts, chacun avec **un seul rôle**.
+> **En bref** : le jeu tient en **5 scènes** et une cinquantaine de scripts, chacun avec **un seul rôle**.
 > Ce document explique comment les scènes s'enchaînent, comment une scène est rangée, et quel script fait quoi.
 
 [← Retour au README](../README.md) · Suivant : [Gameplay →](02-gameplay.md)
@@ -109,8 +109,17 @@ Les scripts sont dans `Assets/FruitNinja/Scripts/`. Ils sont regroupés ici par 
 |---|---|
 | `FruitSpawnerManager` | vagues de fruits : quoi lancer, d'où, à quelle cadence |
 | `LanceurCanon` | le canon d'un lanceur : apparition « boing », tir, fumée, disparition |
-| `SwordSlicer` | détecte la coupe, coupe le maillage, score, pénalité, effets |
+| `SwordSlicer` | détecte la coupe, coupe le maillage selon le geste, score, pénalité, effets |
 | `FruitRotation` / `VelocityEstimator` | rotation des fruits, estimation de vitesse (hérités du S7) |
+
+### Réserves et chargement (Part 2)
+
+| Script | Rôle |
+|---|---|
+| `ReserveObjets`, `ObjetPoole` | un pool par prefab, remise à zéro de chaque instance |
+| `ObjetLance`, `EffetPoole`, `MorceauFruit`, `SonPoole` | ce qui est réutilisé : objets lancés, effets, morceaux, sons |
+| `EffetsJeu` | joue un effet (jus, explosion) depuis la réserve |
+| `ChargeurEffets`, `ChargeurSabres`, `LiberationAddressables` | chargent la variante PCVR ou Quest, puis la libèrent |
 
 ### Sensations (effets, son, vibrations)
 

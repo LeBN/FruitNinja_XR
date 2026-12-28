@@ -81,7 +81,20 @@ Adresse absente du build, contenu non généré, fichier corrompu : le handle pa
 
 Le sabre est **toujours sous les yeux**, à quelques centimètres : c'est l'objet qui mérite le plus de détail sur PC, et celui dont les textures pèsent le plus sur le Quest. La logique (découpe, collider, sons, reflet) reste dans la scène ; seule l'**apparence** vient de la variante chargée. Les deux variantes gardent la même forme, donc les mêmes interactions.
 
-Le détail des différences et leur effet sur la mémoire est dans [Mesures et performances](13-mesures-performances.md).
+| | PCVR | Quest |
+|---|---|---|
+| Matériau | celui du pack | le même |
+| Textures (couleur, normales, masque) | 2048 px | 1024 px |
+
+**Pourquoi garder le même matériau sur Quest ?** Trois matériaux ont été comparés dans le casque (Quest 3, scène vide, fréquence GPU fixe, 4 tours). Temps GPU ajouté par les sabres :
+
+| Matériau | 40 sabres | 2 sabres |
+|---|---|---|
+| matériau du pack, 1024 px (**retenu**) | 4,92 ms | 0,35 ms |
+| URP Lit avec le masque du pack, 1024 px | 3,73 ms | 0,30 ms |
+| URP Simple Lit, 512 px, sans normales | 1,39 ms | 0,16 ms |
+
+Avec les deux sabres du jeu, URP Lit ne ferait gagner que 0,06 ms sur les 13,9 ms d'une image : l'apparence d'origine a été gardée.
 
 ## Générer le contenu et les builds
 

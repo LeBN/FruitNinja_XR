@@ -34,7 +34,7 @@ Le banc n'alloue aucune mémoire pendant les parties : ses mesures vont dans des
 | Versions | Part 1 = tag `part1-mesure` (Part 1 + instrumentation seule) ; Part 2 = branche `main` |
 | Builds | **Development** (nécessaire au Profiler et aux compteurs de rendu), identifiants distincts pour que les deux versions coexistent sur le casque |
 | Quest 3 | build Android autonome, scène `Game` (décor low poly, celui du Quest par défaut), 72 Hz, casque posé sur le bureau (capteur de port forcé par adb) |
-| PC | build Windows, scène `Game_ToonScapes` (décor par défaut du PC), fenêtre 1920 × 1080 **sans VR**, cadence calée à 90 images/s |
+| PC | build Windows, scène `Game_ToonScapes` (décor par défaut du PC), fenêtre 1280 × 720 **sans VR**, cadence calée à 90 images/s |
 | Éditeur | mode Play, scène `Game`, cadence calée à 90 images/s |
 | Séquence | 3 parties Normal de 60 s, retours au menu, graine 1234 |
 | Phases séparées | **chargement** (scène + préparation des réserves et des Addressables), **partie**, **fin**, **menu** |

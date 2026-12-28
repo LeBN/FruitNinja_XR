@@ -77,6 +77,10 @@ crashlytics-build.properties
 # Claude Code (worktrees temporaires)
 .claude/
 
+# Pack payant ToonScapes : licence, jamais dans le dépôt public
+/Assets/ToonScapes/
+/Assets/ToonScapes.meta
+
 # Clé de signature de l APK (jamais dans le dépôt public)
 /[Ss]ignature/
 *.keystore

@@ -122,15 +122,32 @@ Chaque sabre porte un `SwordSlicer`. À chaque image physique (`FixedUpdate`), i
 
 ```mermaid
 flowchart TD
-    L[Linecast le long de la lame] -->|touche un objet Sliceable| T{Quel objet ?}
+    L[Linecast le long de la lame] -->|touche un objet Sliceable| V{Lame à 1,5 m/s<br/>ou plus au contact ?}
+    V -->|non| N[rien n'est coupé]
+    V -->|oui| T{Quel objet ?}
     T -->|fruit START| S[lance la partie + jus]
-    T -->|bombe| B[explosion + -3 points + texte « -3 » + vibration + fruits effacés]
+    T -->|bombe| B[explosion + -3 points + texte « -3 » + vibration + les fruits en l'air éclatent]
     T -->|fruit de difficulté| D[coupé en deux + sélection]
     T -->|fruit Retour| R[coupé en deux + retour au menu]
     T -->|fruit normal ou pomme d'or| F[coupé en deux + jus + +1 point]
 ```
 
-La coupe elle-même utilise **EzySlice** : le maillage est réellement coupé par un plan, ce qui produit deux nouveaux maillages avec une face de coupe (`crossSectionMaterial`). On leur ajoute un `Rigidbody` et une petite explosion pour les écarter.
+La coupe elle-même utilise **EzySlice** : le maillage est réellement coupé par un plan, ce qui produit deux nouveaux maillages avec une face de coupe (`crossSectionMaterial`). Chaque moitié reçoit un `Rigidbody` et une petite explosion pour les écarter.
+
+### Le plan de coupe suit le geste
+
+Un plan est défini par un point et une **normale** (la direction perpendiculaire au plan) :
+
+- le **point** est celui où la lame touche le fruit : on peut donc couper au centre ou sur un bord ;
+- le plan contient deux directions : l'**axe de la lame** et son **déplacement** au point de contact. Leur produit vectoriel donne la normale.
+
+```csharp
+Vector3 normale = Vector3.Cross(axeLame.normalized, deplacement.normalized);
+```
+
+Le point de contact et le déplacement seuls ne donneraient qu'une **droite**, et une infinité de plans passent par une droite : c'est l'axe de la lame qui fixe le bon. Pour un coup d'estoc (déplacement dans l'axe de la lame), le produit vectoriel est presque nul : la coupe se fait alors à l'horizontale.
+
+La **vitesse minimale** (`Vitesse Min Coupe`, 1,5 m/s) évite qu'une lame simplement posée sur un fruit le coupe. Elle vaut pour tout ce que la lame touche, bombes et fruits de menu compris.
 
 > [!NOTE]
 > Une **anti-répétition** (150 ms) évite de couper deux fois le même objet pendant le passage de la lame.
@@ -143,9 +160,9 @@ La coupe elle-même utilise **EzySlice** : le maillage est réellement coupé pa
 |---|---|
 | Fruit | **+1** point, jus à la couleur du fruit au point de contact |
 | Pomme d'or | **+1** point, en or métallique pour être repérée de loin |
-| Bombe | **−3** points, explosion, texte « −3 » qui flotte, vibration des deux manettes, et **tous les fruits en l'air disparaissent** |
+| Bombe | **−3** points, explosion, texte « −3 » qui flotte, vibration des deux manettes, et **tous les fruits en l'air éclatent** avec leur jus, sans donner de points |
 
-Le score ne descend jamais sous 0. Les fruits non coupés sont détruits 1,5 s après leur tir.
+Le score ne descend jamais sous 0. Les fruits non coupés retournent dans la réserve 1,5 s après leur tir (voir [Pooling](11-pooling.md)).
 
 > [!NOTE]
 > La pomme d'or rapporte pour l'instant autant qu'un fruit normal (comportement hérité du S7). C'est une piste d'amélioration simple : un bonus de points ou de temps.

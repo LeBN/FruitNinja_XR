@@ -1,6 +1,6 @@
 # 11 · Réutiliser au lieu de recréer : l'Object Pooling
 
-> **En bref** : en Part 1, chaque fruit, bombe, effet, morceau et son était **créé** puis **détruit**. En Part 2, ils sortent d'une **réserve** (un pool par prefab) et y retournent : plus d'instanciation ni de destruction pendant la partie, donc beaucoup moins d'allocations mémoire et de passages du ramasse-miettes.
+> **En bref** : en Part 1, chaque fruit, bombe, effet, morceau et son était **créé** puis **détruit**. En Part 2, ils sortent d'une **réserve** (un pool par prefab) et y retournent : les objets lancés et les effets ne sont plus créés ni détruits pendant la partie. Seul le petit texte « -3 » d'une bombe est encore créé puis détruit.
 
 [← Retour au README](../README.md)
 
@@ -48,7 +48,10 @@ En Part 1, une partie de 60 s en Normal créait et détruisait environ **60 obje
 | `Destroy` à la coupe ou après 1,5 s | `Release` : l'objet est **désactivé** et rangé |
 | mémoire allouée et libérée en continu | mémoire allouée **une fois**, au chargement |
 
-Activer ou désactiver un objet (`SetActive`) ne fait qu'appeler `OnEnable` / `OnDisable` : aucune nouvelle allocation.
+Activer ou désactiver un objet (`SetActive`) appelle `OnEnable` / `OnDisable` sans refabriquer l'objet ni ses composants.
+
+> [!NOTE]
+> Le pool ne fait pas baisser à lui seul le **nombre total** de passages du ramasse-miettes : sur PC, la Part 2 en compte même davantage, à cause d'allocations présentes aussi dans le menu et dont l'origine n'est pas encore prouvée (voir [le rendu](tp/rendu-part2.md)).
 
 ## Pourquoi pas une seule instance cachée par objet ?
 
@@ -132,7 +135,7 @@ On réutilise l'**instance complète** du prefab d'effet, pas les particules une
 
 ## Les morceaux de fruit
 
-EzySlice calcule **de nouveaux maillages** à chaque coupe : ils dépendent de l'angle et de la position du coup, on ne peut pas les réutiliser. Sans changer la mécanique de découpe :
+EzySlice calcule **de nouveaux maillages** à chaque coupe : ils dépendent de l'angle et de la position du coup (voir [La découpe](02-gameplay.md#la-découpe)), on ne peut pas les réutiliser. En revanche :
 
 - on réutilise le **porte-morceau** (GameObject, `MeshFilter`, `MeshRenderer`, `Rigidbody`, collider) ;
 - le maillage calculé est **détruit** quand le morceau retourne dans la réserve. En Part 1, `Destroy(objet)` laissait ces maillages en mémoire jusqu'au changement de scène : le nombre de maillages montait d'environ 120 par partie.

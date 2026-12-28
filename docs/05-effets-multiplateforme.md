@@ -22,7 +22,7 @@
 | | PC VR | Quest autonome |
 |---|---|---|
 | Qui calcule l'image ? | la carte graphique du PC (ici une RTX 3080) | la puce mobile du casque |
-| Budget par image (90 Hz) | large | environ **11 ms**, pour chaque œil |
+| Temps par image | **11,1 ms** à 90 Hz | **13,9 ms** à 72 Hz (cadence du jeu sur Quest), pour les **deux yeux ensemble** |
 
 Sur Quest, ce qui coûte le plus avec les particules, ce n'est pas leur **nombre** en soi, c'est le **remplissage**. Chaque particule est un carré transparent ; quand plusieurs grandes particules se superposent devant la caméra, le GPU calcule **les mêmes pixels plusieurs fois**. C'est l'*overdraw*, et les GPU mobiles y sont très sensibles.
 

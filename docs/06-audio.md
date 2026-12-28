@@ -57,9 +57,9 @@ SonSpatial.JouerAuHasard(clips, position, volume);
 
 Le principe :
 
-1. on crée un petit objet temporaire **à la position du son** ;
-2. on lui ajoute une `AudioSource` réglée en 3D (atténuation logarithmique de 0,6 à 20 m, sans effet Doppler) ;
-3. on joue le son, puis l'objet se détruit tout seul à la fin du clip.
+1. on prend une source sonore dans la réserve (`SonPoole`) et on la place **à la position du son** ;
+2. son `AudioSource` est réglée en 3D (atténuation logarithmique de 0,6 à 20 m, sans effet Doppler) ;
+3. on joue le son, puis la source retourne dans la réserve à la fin du clip (en Part 1, elle était créée puis détruite à chaque son).
 
 > [!NOTE]
 > Avant, les sons de coupe et d'explosion étaient joués par une source **2D** collée au sabre : on les entendait « dans la tête », sans direction. Centraliser la création des sons 3D dans une seule fonction garantit que **tous** les effets ont le même réglage.

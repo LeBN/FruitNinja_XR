@@ -176,6 +176,7 @@ public class TestsJeu : MonoBehaviour
         Verifier("Maillages des morceaux libérés", liberes == maillages.Count, $"{liberes}/{maillages.Count} maillages détruits au retour à la réserve");
 
         // 8 bis. La coupe suit le geste : vraie lame déplacée en ligne droite à travers le fruit
+        Time.captureDeltaTime = 1f / 72f;                     // cadence du casque, quelle que soit la machine
         var lame = Instantiate(sabres[0].gameObject).GetComponent<SwordSlicer>();   // sans casque, les sabres de la scène sont inactifs
         lame.transform.localScale = sabres[0].transform.lossyScale;
         lame.gameObject.SetActive(true);
@@ -329,7 +330,6 @@ public class TestsJeu : MonoBehaviour
     // 8 ter. Que devient l'objet touché ? Tranchant, dos, plat, coup faible, fruit pris puis coupé ou lancé, bombe
     IEnumerator TesterContacts(SwordSlicer s, GameObject pomme, Vector3 centre)
     {
-        Time.captureDeltaTime = 1f / 72f;                     // cadence du casque, quelle que soit la machine
         var reg = ReglagesSabre.Actifs;
         var prises = s.GetComponent<FruitsSurLame>();
         var trainee = s.GetComponent<TraineeLame>();

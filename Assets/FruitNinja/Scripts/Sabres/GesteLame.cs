@@ -9,7 +9,8 @@ public class GesteLame : MonoBehaviour
 {
     [Tooltip("Direction du tranchant dans le repère du sabre (le dos est à l'opposé).")]
     public Vector3 tranchantLocal = Vector3.down;
-    const float VitesseImpossible = 40f;
+    // Il faut les deux : une image en retard fausse la vitesse, mais ne déplace pas la lame de 50 cm
+    const float VitesseImpossible = 40f, SautMin = 0.5f;
 
     public Transform Debut { get; private set; }
     public Transform Fin { get; private set; }
@@ -47,7 +48,8 @@ public class GesteLame : MonoBehaviour
         Vector3 d = Debut.position, f = Fin.position;
         if (!connu) { DebutPrecedent = d; FinPrecedente = f; }
         Vector3 vd = (d - DebutPrecedent) / dt, vf = (f - FinPrecedente) / dt;
-        Valide = connu && Mathf.Max(vd.magnitude, vf.magnitude) < VitesseImpossible;
+        float pire = Mathf.Max(vd.magnitude, vf.magnitude);
+        Valide = connu && (pire < VitesseImpossible || pire * dt < SautMin);
         VitesseDebut = Valide ? vd : Vector3.zero;
         VitesseFin = Valide ? vf : Vector3.zero;
         origineDebut = Valide ? DebutPrecedent : d;

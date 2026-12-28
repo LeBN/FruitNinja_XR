@@ -7,10 +7,10 @@
 #define NomJeu "Fruity Ninja VR"
 #define Exe "FruityNinjaVR.exe"
 #ifndef Version
-  #define Version "1.0.0"
+  #define Version "2.0.0"
 #endif
 #ifndef Partie
-  #define Partie "Part1"
+  #define Partie "Part2"
 #endif
 #ifndef Source
   #define Source "..\Builds\Windows_PCVR"

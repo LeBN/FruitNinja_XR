@@ -278,7 +278,7 @@ public class GameManager : MonoBehaviour
     ? startFruitSpawnPoint.rotation
     : Quaternion.identity;
 
-        Instantiate(startFruitPrefab, spawnPos, spawnRot);
+        PeauxFruits.Habiller(Instantiate(startFruitPrefab, spawnPos, spawnRot));
 
         Debug.Log($"StartFruit respawné à {spawnPos}");
     }

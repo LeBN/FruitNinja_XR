@@ -28,6 +28,7 @@ public class DifficultyFruit : MonoBehaviour
         homePosition = transform.localPosition;
         homeRotation = transform.localRotation;
         body = GetComponent<Rigidbody>();
+        PeauxFruits.Habiller(gameObject);
         if (selector == null) selector = FindFirstObjectByType<DifficultySelector>();
         if (etiquette != null)
         {

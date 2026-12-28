@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 45ac3779c4bab26429883c8fd4f0a571, type: 3}
+  m_Name: PeauxFruits
+  m_EditorClassIdentifier: Assembly-CSharp::PeauxFruits
+  origine: {fileID: 2100000, guid: 2629bdb5f95d3aa4c8ff0bbc8840c7a5, type: 2}
+  fruits:
+  - maillage: {fileID: 4300016, guid: 3f4d2118f6a772542a1635ef5bfa6982, type: 3}
+    peau: {fileID: 2100000, guid: 1aba793ed01d1dc4992068a3006eba68, type: 2}
+  - maillage: {fileID: 4300002, guid: 3f4d2118f6a772542a1635ef5bfa6982, type: 3}
+    peau: {fileID: 2100000, guid: 667098d64192dd54da786379d0171107, type: 2}
+  - maillage: {fileID: 4300014, guid: 3f4d2118f6a772542a1635ef5bfa6982, type: 3}
+    peau: {fileID: 2100000, guid: 96bb1adc87dd1c940b837703d48788a7, type: 2}
+  - maillage: {fileID: 4300000, guid: 3f4d2118f6a772542a1635ef5bfa6982, type: 3}
+    peau: {fileID: 2100000, guid: 97e487766e0c53c41a1a8db9e7f2eef1, type: 2}
+  - maillage: {fileID: 4300006, guid: 3f4d2118f6a772542a1635ef5bfa6982, type: 3}
+    peau: {fileID: 2100000, guid: ac309d998de45c94897da201e5746395, type: 2}
+  - maillage: {fileID: 4300004, guid: 3f4d2118f6a772542a1635ef5bfa6982, type: 3}
+    peau: {fileID: 2100000, guid: da4937fcf7c0e8145b3513484e620059, type: 2}
+  - maillage: {fileID: 4300010, guid: 3f4d2118f6a772542a1635ef5bfa6982, type: 3}
+    peau: {fileID: 2100000, guid: a830f0c908700cf479335e620e028187, type: 2}
+  - maillage: {fileID: 4300012, guid: 3f4d2118f6a772542a1635ef5bfa6982, type: 3}
+    peau: {fileID: 2100000, guid: eee2a8782cb38644590ae0a64bfcfa52, type: 2}
+  - maillage: {fileID: 4300008, guid: 3f4d2118f6a772542a1635ef5bfa6982, type: 3}
+    peau: {fileID: 2100000, guid: 6e7bf5351e48c2947abbb308fcf4b6fb, type: 2}
+  - maillage: {fileID: 4300018, guid: 3f4d2118f6a772542a1635ef5bfa6982, type: 3}
+    peau: {fileID: 2100000, guid: 4d468392043a1e24c97a802cca887fe0, type: 2}

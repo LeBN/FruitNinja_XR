@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 /// <summary>
 /// Choix du décor selon l'option « Décor détaillé » (High poly) des Paramètres :
@@ -12,6 +13,9 @@ public static class Decor
     public const string JeuHighPoly = "Game_ToonScapes";
 
     static bool Disponible(string scene) => Application.CanStreamedLevelBeLoaded(scene);
+
+    /// <summary>Vrai si la scène affichée est celle du décor détaillé.</summary>
+    public static bool Detaille => SceneManager.GetActiveScene().name is MenuHighPoly or JeuHighPoly;
 
     /// <summary>Menu principal du décor choisi (repli sur le décor d'origine s'il n'est pas dans le build).</summary>
     public static string Menu => Parametres.HighPoly && Disponible(MenuHighPoly) ? MenuHighPoly : MenuLowPoly;

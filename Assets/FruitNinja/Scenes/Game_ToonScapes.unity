@@ -15,9 +15,9 @@ RenderSettings:
   m_ObjectHideFlags: 0
   serializedVersion: 10
   m_Fog: 1
-  m_FogColor: {r: 0.42, g: 0.49, b: 0.61, a: 1}
-  m_FogMode: 1
-  m_FogDensity: 0.045
+  m_FogColor: {r: 0.12492535, g: 0.3870301, b: 0.60970193, a: 1}
+  m_FogMode: 2
+  m_FogDensity: 0.014
   m_LinearFogStart: 2
   m_LinearFogEnd: 10
   m_AmbientSkyColor: {r: 0.33600003, g: 0.48000002, b: 0.79200006, a: 1.2}
@@ -2662,6 +2662,67 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 8031339192871210686, guid: 3f9b178ccd3b86f4ebbfc1f5a2815e56, type: 3}
   m_PrefabInstance: {fileID: 116693077}
   m_PrefabAsset: {fileID: 0}
+--- !u!1001 &117999543
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 2580172161255956080, guid: 5f71d799a8f7d084f976ba9e9999ac9b, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2580172161255956080, guid: 5f71d799a8f7d084f976ba9e9999ac9b, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2580172161255956080, guid: 5f71d799a8f7d084f976ba9e9999ac9b, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2580172161255956080, guid: 5f71d799a8f7d084f976ba9e9999ac9b, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 2580172161255956080, guid: 5f71d799a8f7d084f976ba9e9999ac9b, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2580172161255956080, guid: 5f71d799a8f7d084f976ba9e9999ac9b, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2580172161255956080, guid: 5f71d799a8f7d084f976ba9e9999ac9b, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2580172161255956080, guid: 5f71d799a8f7d084f976ba9e9999ac9b, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2580172161255956080, guid: 5f71d799a8f7d084f976ba9e9999ac9b, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2580172161255956080, guid: 5f71d799a8f7d084f976ba9e9999ac9b, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7904705093822271565, guid: 5f71d799a8f7d084f976ba9e9999ac9b, type: 3}
+      propertyPath: m_Name
+      value: Ambiance_Nuit
+      objectReference: {fileID: 0}
+    - target: {fileID: 9223302086435474155, guid: 5f71d799a8f7d084f976ba9e9999ac9b, type: 3}
+      propertyPath: volume
+      value: 
+      objectReference: {fileID: 11700000, guid: d0a742cc848bb1941a2f3f6ec0da460b, type: 3}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 5f71d799a8f7d084f976ba9e9999ac9b, type: 3}
 --- !u!1001 &127393541
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -14983,7 +15044,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4278190335
+    rgba: 4279540223
   m_fontColor: {r: 1, g: 0.6, b: 0.08, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -17531,7 +17592,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
+    rgba: 4291614427
   m_fontColor: {r: 0.86, g: 0.84, b: 0.8, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -32668,7 +32729,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294941696
+    rgba: 4280887807
   m_fontColor: {r: 1, g: 0.16, b: 0.16, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -36580,7 +36641,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4278190335
+    rgba: 4283951954
   m_fontColor: {r: 0.32, g: 0.92, b: 0.34, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -36987,3 +37048,4 @@ SceneRoots:
   - {fileID: 519476317}
   - {fileID: 1732774958}
   - {fileID: 2022543910}
+  - {fileID: 117999543}

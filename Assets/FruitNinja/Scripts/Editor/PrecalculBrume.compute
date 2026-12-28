@@ -1,0 +1,154 @@
+// Calcul de la brume de nuit, une seule fois, dans l'éditeur (lancé par PrecalculBrume.cs).
+// Depuis les yeux du joueur, chaque direction est parcourue pas à pas jusqu'à l'horizon. À chaque pas :
+// quelle densité de nuage, combien de lumière du ciel lui arrive d'en haut, combien de lune (nuages et arbres
+// compris) ? Le résultat est noté à plusieurs distances : lumière ajoutée par la brume, et part de l'objet encore visible.
+#pragma kernel Calculer
+
+int4 _Taille;               // directions autour du joueur, hauteurs du regard, distances, ligne en cours
+float4 _Yeux;               // position des yeux ; w : altitude du sol au départ
+float4 _Portee;             // première distance, dernière distance, finesse vers l'horizon
+float4 _Voile;              // densité, hauteur
+float4 _Proche;             // épaisseur, rayon de la clairière, rayon où la nappe est complète, taille des bourrelets
+float4 _Banc;               // épaisseur, distance de début, distance où il est complet, taille des bourrelets
+float4 _Nuage;              // densité, relief du dessus (0-1), effilochage, graine
+float4 _Ciel;               // couleur du ciel ; w : force
+float4 _Lune, _LuneProche;  // couleur de la lune sur la brume : partout, puis dans sa direction
+float4 _VersLune;           // direction ; w : force
+Texture2D<float2> _Sol;     // altitude du sol : réelle, adoucie
+float4 _SolZone;            // centre (x, z), côté
+Texture2D<float> _Ombre;    // profondeur vue de la lune (arbres et relief)
+float4 _OmbreDroite, _OmbreHaut, _OmbreAvant, _OmbreZone;   // axes et position ; zone : demi-côté, près, loin, force
+SamplerState sampler_LinearClamp;
+RWStructuredBuffer<float4> _Sortie;
+
+float h13(float3 p) { p = frac(p * .1031); p += dot(p, p.zyx + 31.32); return frac((p.x + p.y) * p.z); }
+float3 h33(float3 p) { p = frac(p * float3(.1031, .1030, .0973)); p += dot(p, p.yxz + 33.33); return frac((p.xxy + p.yxx) * p.zyx); }
+
+float Bruit(float3 p)
+{
+    float3 i = floor(p), f = p - i;
+    f = f * f * f * (f * (f * 6 - 15) + 10);
+    i += 200;
+    return lerp(lerp(lerp(h13(i), h13(i + float3(1, 0, 0)), f.x), lerp(h13(i + float3(0, 1, 0)), h13(i + float3(1, 1, 0)), f.x), f.y),
+                lerp(lerp(h13(i + float3(0, 0, 1)), h13(i + float3(1, 0, 1)), f.x), lerp(h13(i + float3(0, 1, 1)), h13(i + 1), f.x), f.y), f.z);
+}
+
+float Doux(float3 p) { return Bruit(p) * .55 + Bruit(p * 2.1 + 11) * .3 + Bruit(p * 4.3 + 23) * .15; }
+
+// Boules rapprochées : la forme en chou-fleur du dessus des nuages
+float Boules(float3 p)
+{
+    float3 i = floor(p), f = p - i;
+    i += 200;
+    float d = 1;
+    for (int z = -1; z <= 1; z++) for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++)
+    {
+        float3 c = float3(x, y, z), r = c + h33(i + c) - f;
+        d = min(d, dot(r, r));
+    }
+    return 1 - d;
+}
+
+float2 Altitude(float2 xz) { return _Sol.SampleLevel(sampler_LinearClamp, (xz - _SolZone.xy) / _SolZone.z + .5, 0); }
+
+// x : nuage (1/m), y : voile (1/m), z : épaisseur de la couche ici, w : hauteur au-dessus du sol
+float4 Densite(float3 p, bool detail)
+{
+    float d = distance(p.xz, _Yeux.xz), sol = Altitude(p.xz).y, h = p.y - sol;
+    float3 g = float3(_Nuage.w * 7.3, _Nuage.w * 3.1, _Nuage.w * 5.7);
+    float voile = _Voile.x * exp(-max(h, 0) / _Voile.y);
+
+    float creux = lerp(1.15, .45, saturate((sol - _Yeux.w) / 5));                     // plus épaisse dans les creux que sur les buttes
+    float proche = _Proche.x * creux * smoothstep(_Proche.y, _Proche.z, d) * lerp(.5, 1.5, Doux(float3(p.xz / 13, 3.7) + g));
+    float banc = _Banc.x * smoothstep(_Banc.y, _Banc.z, d) * lerp(.35, 1.65, Doux(float3(p.xz / 38, 9.1) + g));
+    float E = max(proche, banc);
+    if (E < .02 || h > E * 1.6) return float4(0, voile, E, h);
+
+    float taille = lerp(_Proche.w, _Banc.w, smoothstep(12, _Banc.z, d));
+    float3 q = p * float3(1, 1.25, 1) / taille + g;
+    q += .55 * float3(Bruit(q * .8 + 5), Bruit(q * .8 + 17), Bruit(q * .8 + 31)) - .275;
+    float b = Boules(q) * .62 + Boules(q * 2.13 + 3) * .25;
+    b += detail ? Boules(q * 4.4 + 7) * .13 : .08;
+    float dessus = E * lerp(1, .35 + 1.15 * b, _Nuage.y);
+    float n = smoothstep(0, .3 * E + .12, dessus - h);
+    if (detail) n = saturate(n - (1 - n) * Bruit(q * 5.1 + 40) * _Nuage.z);
+    return float4(n * _Nuage.x, voile, E, h);
+}
+
+float Epaisseur(float3 p, float3 dir, float portee, int pas)
+{
+    float t = 0, avant = 0, somme = 0;
+    for (int i = 1; i <= pas; i++)
+    {
+        t = portee * pow(i / (float)pas, 1.6);
+        somme += Densite(p + dir * (avant + t) * .5, false).x * (t - avant);
+        avant = t;
+    }
+    return somme;
+}
+
+// Part de lune qui passe entre les arbres
+float Trouee(float3 p)
+{
+    float3 r = p - _OmbreAvant.w * _OmbreAvant.xyz - _OmbreDroite.w * _OmbreDroite.xyz - _OmbreHaut.w * _OmbreHaut.xyz;
+    float2 uv = float2(dot(r, _OmbreDroite.xyz), dot(r, _OmbreHaut.xyz)) / _OmbreZone.x * .5 + .5;
+    if (any(uv < .01) || any(uv > .99)) return 1;
+    float z = dot(r, _OmbreAvant.xyz), ouvert = 0;
+    for (int i = 0; i < 12; i++)
+    {
+        float a = i * 2.39996, l = sqrt((i + .5) / 12) * .35 / _OmbreZone.x * .5;
+        float fond = lerp(_OmbreZone.z, _OmbreZone.y, _Ombre.SampleLevel(sampler_LinearClamp, uv + float2(cos(a), sin(a)) * l, 0));
+        ouvert += z < fond + .15 ? 1 : 0;
+    }
+    return lerp(1, ouvert / 12, _OmbreZone.w);
+}
+
+float Phase(float c, float g) { return (1 - g * g) / pow(abs(1 + g * g - 2 * g * c), 1.5); }
+
+[numthreads(32, 1, 1)]
+void Calculer(uint3 id : SV_DispatchThreadID)
+{
+    float az = (id.x + .5) / _Taille.x * 6.2831853, x = 2 * (_Taille.w + .5) / _Taille.y - 1, pente = _Portee.z * x / (1 - abs(x));
+    float3 dir = normalize(float3(cos(az), pente, sin(az)));
+    float c = dot(dir, _VersLune.xyz);
+    float3 lune = lerp(_Lune.rgb, _LuneProche.rgb, pow(saturate(c), 24));
+
+    float3 lumiere = 0;
+    float reste = 1, t = .4;
+    int k = 0;
+    float prochaine = _Portee.x;
+    bool dessous = false;
+    for (int i = 0; i < 1400 && k < _Taille.z; i++)
+    {
+        float pas = clamp(t * .02, .06, 1.2);
+        bool noter = t + pas >= prochaine;
+        if (noter) pas = prochaine - t;
+        float3 p = _Yeux.xyz + dir * (t + pas * .5);
+        dessous = dessous || p.y < Altitude(p.xz).x - .4;
+        if (!dessous && reste > .002)
+        {
+            float4 d = Densite(p, true);
+            float s = d.x + d.y;
+            // Ciel : arrive d'en haut, s'éteint en descendant dans la nappe
+            float dessusTete = max(d.z * 1.5 - d.w, 0);
+            float ciel = d.x > 0 ? exp(-.55 * Epaisseur(p, float3(0, 1, 0), dessusTete, 5)) : 1;
+            ciel *= lerp(.35, 1, saturate(d.w / max(d.z, .3)));
+            // Lune : à travers les nuages (trois rebonds de plus en plus diffus), entre les arbres. L'air, lui, n'a qu'un
+            // faible halo, sans rais : le ciel reste propre autour de la lune.
+            float tau = Epaisseur(p, _VersLune.xyz, 26, 9), l = 0, a = 1;
+            for (int n = 0; n < 3; n++) { l += a * exp(-tau * a) * lerp(1, Phase(c, .5 * a), .5); a *= .45; }
+            l = lerp(.12 * Phase(c, .7), l * Trouee(p), d.x / max(s, 1e-5));
+            float3 couleur = _Ciel.rgb * (_Ciel.w * ciel) + lune * (_VersLune.w * l);
+            float passe = exp(-s * pas);
+            lumiere += couleur * (reste * (1 - passe));
+            reste *= passe;
+        }
+        t += pas;
+        if (noter)
+        {
+            _Sortie[(k * _Taille.y + _Taille.w) * _Taille.x + id.x] = float4(lumiere, reste);
+            k++;
+            prochaine = _Portee.x * pow(_Portee.y / _Portee.x, k / (_Taille.z - 1.0));
+        }
+    }
+}

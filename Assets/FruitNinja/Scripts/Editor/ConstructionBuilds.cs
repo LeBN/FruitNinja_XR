@@ -128,6 +128,7 @@ public static class ConstructionBuilds
 
     static BuildResult Construire(BuildTarget cible, string chemin)
     {
+        BrumeToonScapes.Brancher();
         Directory.CreateDirectory(Path.GetDirectoryName(chemin));
         if (!GenererAddressables(cible)) { RetablirAddressables(); return BuildResult.Failed; }
         var scenes = Scenes.Where(File.Exists).ToArray();

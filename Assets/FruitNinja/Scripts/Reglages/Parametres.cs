@@ -12,6 +12,7 @@ public static class Parametres
     const string KEffets = "param_volume_effets";
     const string KVibrations = "param_vibrations";
     const string KHighPoly = "param_high_poly";
+    const string KPellicule = "param_effet_pellicule";
     const string KRotation = "param_rotation_continue";
 
     /// <summary>Appelé à chaque changement de réglage.</summary>
@@ -46,6 +47,13 @@ public static class Parametres
     {
         get => PlayerPrefs.GetInt(KHighPoly, PlatformFx.IsQuest ? 0 : 1) == 1;
         set { PlayerPrefs.SetInt(KHighPoly, value ? 1 : 0); Appliquer(); }
+    }
+
+    /// <summary>Effet « pellicule des années 80 » sur le décor (couleurs, grain, bords assombris).</summary>
+    public static bool EffetPellicule
+    {
+        get => PlayerPrefs.GetInt(KPellicule, 1) == 1;
+        set { PlayerPrefs.SetInt(KPellicule, value ? 1 : 0); Appliquer(); }
     }
 
     /// <summary>Rotation au joystick : continue (true) ou instantanée par crans (false, par défaut, plus confortable).</summary>

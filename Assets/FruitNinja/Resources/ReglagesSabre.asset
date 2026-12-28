@@ -1,0 +1,115 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 945aec9fe3c5a9e48ac3ad69ec678b90, type: 3}
+  m_Name: ReglagesSabre
+  m_EditorClassIdentifier: Assembly-CSharp::ReglagesSabre
+  matieres:
+  - nom: Fruit_Pomme
+    masse: 0.18
+    section: 45
+    energie: 180
+    rebond: 0.45
+    son: 1
+  - nom: Fruit_Dore
+    masse: 0.18
+    section: 45
+    energie: 180
+    rebond: 0.45
+    son: 1
+  - nom: Fruit_Avocat
+    masse: 0.2
+    section: 50
+    energie: 200
+    rebond: 0.4
+    son: 1
+  - nom: Fruit_Banane
+    masse: 0.12
+    section: 10
+    energie: 150
+    rebond: 0.25
+    son: 0
+  - nom: Fruit_Cacahuete
+    masse: 0.003
+    section: 1.5
+    energie: 120
+    rebond: 0.5
+    son: 2
+  - nom: Fruit_Cerises
+    masse: 0.016
+    section: 6
+    energie: 60
+    rebond: 0.45
+    son: 0
+  - nom: Fruit_Citron
+    masse: 0.1
+    section: 28
+    energie: 150
+    rebond: 0.5
+    son: 1
+  - nom: Fruit_Fraise
+    masse: 0.02
+    section: 9
+    energie: 50
+    rebond: 0.25
+    son: 0
+  - nom: Fruit_Pasteque
+    masse: 2.5
+    section: 250
+    energie: 150
+    rebond: 0.3
+    son: 1
+  - nom: Fruit_Peche
+    masse: 0.15
+    section: 38
+    energie: 110
+    rebond: 0.35
+    son: 0
+  - nom: Fruit_Poire
+    masse: 0.17
+    section: 38
+    energie: 150
+    rebond: 0.35
+    son: 1
+  - nom: Bombe
+    masse: 1.5
+    section: 50
+    energie: 100000
+    rebond: 0.55
+    son: 3
+  parDefaut:
+    nom: defaut
+    masse: 0.18
+    section: 45
+    energie: 180
+    rebond: 0.45
+    son: 1
+  masseLame: 1
+  demiLargeur: 0.016
+  angleMax: 60
+  entameMin: 0.25
+  vitesseEclatMax: 10
+  eclatMin: 0.45
+  eclatEmission: 0.75
+  vitesseFeu: 7
+  dureeFeu: 1.6
+  vitesseTrainee: {x: 3, y: 11}
+  dureeTrainee: 0.13
+  materiauFeu: {fileID: 2100000, guid: 20b850049a4a61543b1f135f2bef5e2d, type: 2}
+  materiauTrainee: {fileID: 2100000, guid: d5bde9ac146b66945887c57cfb986cc2, type: 2}
+  souffle: {fileID: 8300000, guid: e543d05449be2ae4db7562c01c5384af, type: 3}
+  volumeSouffle: 0.7
+  rebondMou: {fileID: 8300000, guid: 1dd6823675cc6c64f97119e9e7d43645, type: 3}
+  rebondFerme: {fileID: 8300000, guid: 5b733d9ac03446a4b9a82281f70fc121, type: 3}
+  rebondCoque: {fileID: 8300000, guid: a194dd38d23658246ac8620e33976e48, type: 3}
+  rebondMetal: {fileID: 8300000, guid: 3ebeefb7074659b468796ae31bb8d732, type: 3}
+  lamePrise: {fileID: 8300000, guid: 0a9348b1eb104604eb79c8ef49b1667c, type: 3}
+  volumeRebond: 0.35

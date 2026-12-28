@@ -16,8 +16,8 @@ RenderSettings:
   serializedVersion: 10
   m_Fog: 1
   m_FogColor: {r: 0.085, g: 0.13, b: 0.29, a: 1}
-  m_FogMode: 1
-  m_FogDensity: 0.012
+  m_FogMode: 3
+  m_FogDensity: 0.045
   m_LinearFogStart: 8
   m_LinearFogEnd: 85
   m_AmbientSkyColor: {r: 0.33600003, g: 0.48000002, b: 0.79200006, a: 1.2}
@@ -5933,6 +5933,7 @@ MonoBehaviour:
     m_Bits: 64
   crossSectionMaterial: {fileID: 2100000, guid: 02ab3641d0db68945b8868c1d4021c6f, type: 2}
   cutForce: 2000
+  vitesseMinCoupe: 1.5
   explosionVFX: {fileID: 0}
   explosionVFXQuest: {fileID: 0}
   fruitJuiceFXPrefab: {fileID: 0}
@@ -5996,22 +5997,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 059b42d488cf30c46a05e551232a5782, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SwordSwingSound
-  slowSwings:
-  - {fileID: 8300000, guid: 8440a8655bb66a84c882c604284cec21, type: 3}
-  - {fileID: 8300000, guid: 7bd91143aaeb85441af49f09cd52c5c6, type: 3}
-  - {fileID: 8300000, guid: 511540ce7b5f3b745a08948ec5207a19, type: 3}
-  fastSwings:
-  - {fileID: 8300000, guid: eb8cc5855de5b4c4a896aa4175e9060d, type: 3}
-  - {fileID: 8300000, guid: 35db1a66eddbd2a46ab4d16ce2577231, type: 3}
-  - {fileID: 8300000, guid: 650deaac860bf9542a47af361fed665a, type: 3}
-  samplePointLocal: {x: -0.0003751032, y: 0.017942285, z: 0.57639325}
-  edgeAxisLocal: {x: 0, y: 1, z: 0}
-  minSpeed: 1.5
-  fastSpeed: 3
-  minEdgeRatio: 0.5
-  cooldown: 0.3
-  decisionWindow: 0.1
-  volume: 0.8
+  puissance: 2.2
+  hauteurPlat: 0.6
 --- !u!1001 &474469834
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -6182,6 +6169,7 @@ MonoBehaviour:
     m_Bits: 64
   crossSectionMaterial: {fileID: 2100000, guid: 02ab3641d0db68945b8868c1d4021c6f, type: 2}
   cutForce: 2000
+  vitesseMinCoupe: 1.5
   explosionVFX: {fileID: 0}
   explosionVFXQuest: {fileID: 0}
   fruitJuiceFXPrefab: {fileID: 0}
@@ -11847,22 +11835,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 059b42d488cf30c46a05e551232a5782, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SwordSwingSound
-  slowSwings:
-  - {fileID: 8300000, guid: 8440a8655bb66a84c882c604284cec21, type: 3}
-  - {fileID: 8300000, guid: 7bd91143aaeb85441af49f09cd52c5c6, type: 3}
-  - {fileID: 8300000, guid: 511540ce7b5f3b745a08948ec5207a19, type: 3}
-  fastSwings:
-  - {fileID: 8300000, guid: eb8cc5855de5b4c4a896aa4175e9060d, type: 3}
-  - {fileID: 8300000, guid: 35db1a66eddbd2a46ab4d16ce2577231, type: 3}
-  - {fileID: 8300000, guid: 650deaac860bf9542a47af361fed665a, type: 3}
-  samplePointLocal: {x: -0.0003751032, y: 0.017942285, z: 0.57639325}
-  edgeAxisLocal: {x: 0, y: 1, z: 0}
-  minSpeed: 1.5
-  fastSpeed: 3
-  minEdgeRatio: 0.5
-  cooldown: 0.3
-  decisionWindow: 0.1
-  volume: 0.8
+  puissance: 2.2
+  hauteurPlat: 0.6
 --- !u!114 &905525387
 MonoBehaviour:
   m_ObjectHideFlags: 0

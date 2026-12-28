@@ -21,7 +21,7 @@ Contrôles
 - Joystick gauche : déplacement. Joystick droit : rotation (instantanée ou continue, dans Paramètres).
 - Le décor détaillé peut être désactivé dans Paramètres si le jeu n'est pas assez fluide.
 
-Projet étudiant (EFREI, I3 IRV, Mini projet VR Part 1) : https://github.com/LeBN/FruitNinja_XR
+Projet étudiant (EFREI, I3 IRV, Mini projet VR Part 2) : https://github.com/LeBN/FruitNinja_XR
 
 Crédits principaux
 - Canon : « Stylized Canon » par Anggo Ari Wibowo, CC BY 4.0.

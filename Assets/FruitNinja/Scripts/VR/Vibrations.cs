@@ -7,6 +7,12 @@ using UnityEngine.XR.Interaction.Toolkit.Inputs.Haptics;
 /// </summary>
 public static class Vibrations
 {
+    /// <summary>Vibration d'une seule manette (celle qui tient le sabre).</summary>
+    public static void EnvoyerA(HapticImpulsePlayer manette, float amplitude, float duree)
+    {
+        if (Parametres.Vibrations && manette != null && manette.isActiveAndEnabled) manette.SendHapticImpulse(amplitude, duree);
+    }
+
     /// <summary>Vibration des deux manettes.</summary>
     public static void Envoyer(float amplitude, float duree)
     {

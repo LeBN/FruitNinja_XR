@@ -211,3 +211,31 @@ La banane « RETOUR », à gauche du menu de difficulté, ramène au menu princi
 ---
 
 [← Architecture](01-architecture.md) · [README](../README.md) · Suivant : [VR et interactions →](03-vr-et-interactions.md)
+
+## Coups de sabre : ce qui se passe au contact
+
+Code : `GesteLame` (mouvement), `PhysiqueCoupe` (calcul), `SwordSlicer` (décision), `FruitsSurLame` (fruit pris). Réglages : `Resources/ReglagesSabre`.
+
+```mermaid
+flowchart TD
+    C[La lame touche un objet] --> A{Tranchant en avant ?<br/>écart de 60° au plus, 1,5 m/s au moins}
+    A -- non : dos, plat ou trop lent --> R[Rebond + son selon la matière]
+    A -- oui, bombe --> B[Explosion]
+    A -- oui, fruit --> E{entame = énergie / travail}
+    E -- moins de 25 % --> R
+    E -- 100 % ou plus --> K[Coupé, compté]
+    E -- entre les deux --> P[Pris sur la lame, pas compté]
+    P -- accélération vers le tranchant --> K
+    P -- arrêt sec, coup en arrière, force centrifuge --> L[Lancé, de nouveau en vol]
+```
+
+- **Énergie disponible** : ½·µ·v², avec v la vitesse dans le sens du tranchant et µ = m·M/(m+M) la masse réduite. Un fruit léger et libre recule au lieu de se laisser couper.
+- **Travail pour trancher** : énergie par m² × section, réduit (au plus de moitié) si la lame glisse en même temps.
+- **Coupe nette** : de 1,7 m/s (banane) à 3,5 m/s (avocat). Masses, sections et énergies sont des **ordres de grandeur choisis**, pas des mesures.
+- **Fruit pris** : il subit la pesanteur moins l'accélération de la lame, comparée à la résistance de sa chair.
+- **Selon la vitesse** : intérieur de plus en plus lumineux, bords en feu au-dessus de 7 m/s, traînée rouge de 3 à 11 m/s à la pointe.
+- **Souffle** : une boucle jouée en continu ; hauteur proportionnelle à la vitesse (f = St·v/épaisseur), volume en v^2,2.
+
+## Point de départ
+
+`DepartJoueur` place la **tête** du joueur au point de départ, face aux menus, dès que le casque est suivi et à chaque recentrage. Avant, la position dépendait du centre de la zone de jeu de la pièce.

@@ -183,7 +183,9 @@ public class TestsJeu : MonoBehaviour
             foreach (var (nomLieu, lieu) in new[] { ("centre", 0f), ("bord A", 0.55f), ("bord B", -0.55f) })
                 yield return TesterGeste(lame, pomme, devant, nomGeste + ", " + nomLieu, geste, lieu, 5f);
         yield return TesterGeste(lame, pomme, devant, "trop lent", Vector3.right, 0f, lame.vitesseMinCoupe * 0.6f);
+        yield return TesterContacts(lame, pomme, devant);
         Destroy(lame.gameObject);
+        TesterDepart();
         MesurerCoupe();
 
         // 9. Plusieurs parties de suite : pas de croissance des réserves
@@ -254,9 +256,12 @@ public class TestsJeu : MonoBehaviour
         float rayon = Mathf.Min(bornes.extents.x, bornes.extents.y);
         Vector3 passage = bornes.center + normale * (rayon * lieu);
 
-        s.transform.rotation = Quaternion.FromToRotation(s.endSlicePoint.position - s.startSlicePoint.position, Vector3.forward) * s.transform.rotation;
+        Orienter(s, Vector3.forward, geste);
         Vector3 milieu = (s.startSlicePoint.position + s.endSlicePoint.position) / 2f - s.transform.position;
         float course = rayon * 2f;
+        s.transform.position = passage - milieu - geste * course;
+        s.GetComponent<GesteLame>().enabled = false;          // la mise en place n'est pas un geste
+        s.GetComponent<GesteLame>().enabled = true;
         for (float d = -course; d <= course && fruit.activeSelf; d += vitesse * Time.deltaTime)
         {
             s.transform.position = passage - milieu + geste * d;
@@ -296,6 +301,217 @@ public class TestsJeu : MonoBehaviour
         foreach (var m in morceaux) m.Corps.isKinematic = false;
         yield return new WaitForSeconds(0.06f);
         Capturer($"coupe_{nom.Replace(", ", "_").Replace(' ', '_')}.png", centre);
+    }
+
+    // Lame le long de « axe », tranchant tourné vers « tranchant »
+    static void Orienter(SwordSlicer s, Vector3 axe, Vector3 tranchant)
+    {
+        s.transform.rotation = Quaternion.FromToRotation(s.endSlicePoint.position - s.startSlicePoint.position, axe) * s.transform.rotation;
+        var g = s.GetComponent<GesteLame>();
+        s.transform.rotation = Quaternion.AngleAxis(Vector3.SignedAngle(g.Tranchant, Vector3.ProjectOnPlane(tranchant, axe), axe), axe) * s.transform.rotation;
+    }
+
+    // Coup en ligne droite, vitesse donnée au cours du temps, jusqu'à ce que « fini » soit vrai ou que la durée soit passée
+    IEnumerator Frapper(SwordSlicer s, Vector3 depart, Vector3 geste, Func<float, float> vitesse, float duree, Func<bool> fini)
+    {
+        Vector3 milieu = (s.startSlicePoint.position + s.endSlicePoint.position) / 2f - s.transform.position;
+        s.transform.position = depart - milieu;
+        s.GetComponent<GesteLame>().enabled = false;
+        s.GetComponent<GesteLame>().enabled = true;
+        yield return null;
+        for (float t = 0f; t < duree && !fini(); t += Time.deltaTime)
+        {
+            s.transform.position += geste * (vitesse(t) * Time.deltaTime);
+            yield return null;
+        }
+    }
+
+    // 8 ter. Que devient l'objet touché ? Tranchant, dos, plat, coup faible, fruit pris puis coupé ou lancé, bombe
+    IEnumerator TesterContacts(SwordSlicer s, GameObject pomme, Vector3 centre)
+    {
+        Time.captureDeltaTime = 1f / 72f;                     // cadence du casque, quelle que soit la machine
+        var reg = ReglagesSabre.Actifs;
+        var prises = s.GetComponent<FruitsSurLame>();
+        var trainee = s.GetComponent<TraineeLame>();
+        var son = s.GetComponent<SwordSwingSound>();
+        Vector3 dir = Vector3.right, loin = Vector3.down * 20f;
+        float vPomme = PhysiqueCoupe.VitesseDeCoupe(reg, reg.Trouver(pomme));
+
+        GameObject Poser(GameObject prefab)
+        {
+            foreach (var m in FindObjectsByType<MorceauFruit>(FindObjectsSortMode.None)) ReserveObjets.Rendre(m.gameObject);
+            var o = ReserveObjets.Prendre(prefab, centre, Quaternion.Euler(20, 35, 10));
+            o.GetComponent<Rigidbody>().useGravity = false;   // immobile devant la lame : on ne teste que le contact
+            return o;
+        }
+
+        // Tranchant, dos et plat, à la même vitesse
+        foreach (var (nom, tranchant, coupeVoulue) in new[] { ("tranchant", dir, true), ("dos", -dir, false), ("plat", Vector3.up, false) })
+        {
+            var f = Poser(pomme);
+            int s0 = gm.Score;
+            Orienter(s, Vector3.forward, tranchant);
+            yield return Frapper(s, centre - dir * 0.6f, dir, _ => 6f, 0.17f, () => !f.activeSelf);
+            var rb = f.GetComponent<Rigidbody>();
+            float v = f.activeSelf ? Vector3.Dot(rb.linearVelocity, dir) : 0f;
+            Verifier($"Coup à 6 m/s, {nom}", coupeVoulue ? !f.activeSelf && gm.Score == s0 + 1 : f.activeSelf && gm.Score == s0 && v > 4f,
+                     $"{(f.activeSelf ? $"renvoyé à {v:0.0} m/s" : "coupé")}, score +{gm.Score - s0}, traînée {trainee.Force:0.00}, souffle volume {son.Volume:0.00} hauteur {son.Hauteur:0.00}");
+            s.transform.position = loin;
+            if (f.activeSelf) ReserveObjets.Rendre(f);
+            yield return null;
+        }
+
+        // Coup faible : la lame reste prise dans le fruit, sans point ; puis accélération franche : coupé
+        {
+            var f = Poser(pomme);
+            var o = f.GetComponent<ObjetLance>();
+            int s0 = gm.Score;
+            Orienter(s, Vector3.forward, dir);
+            yield return Frapper(s, centre - dir * 0.4f, dir, _ => vPomme * 0.75f, 1f, () => o.Coince);
+            bool pris = o.Coince;
+            float entame = prises.Entame(o);
+            yield return Frapper0(s, dir, _ => vPomme * 0.75f, 0.3f, () => false);
+            Verifier("Coup faible : fruit pris sur la lame", pris && o.Coince && gm.Score == s0, $"{vPomme * 0.75f:0.0} m/s pour {vPomme:0.0} nécessaires : entamé à {entame * 100f:0} %, score inchangé = {gm.Score == s0}");
+            Capturer("contact_pris.png", f.transform.position);
+            yield return new WaitForSeconds(0.1f);
+            Verifier("Fruit pris : pas de durée de vie", f.activeSelf && o.Coince, $"toujours sur la lame = {o.Coince}");
+            yield return Frapper0(s, dir, t => Mathf.Min(14f, vPomme * 0.75f + 220f * t), 0.25f, () => !f.activeSelf);
+            Verifier("Fruit pris puis forte accélération : coupé", !f.activeSelf && gm.Score == s0 + 1, $"entamé à {prises.Entame(o) * 100f:0} %, actif={f.activeSelf}, score +{gm.Score - s0}");
+            s.transform.position = loin;
+            if (f.activeSelf) ReserveObjets.Rendre(f);
+            yield return null;
+        }
+
+        // Fruit pris, puis coup sec en arrière : il quitte la lame et part dans le sens où elle allait
+        {
+            var f = Poser(pomme);
+            var o = f.GetComponent<ObjetLance>();
+            var rb = f.GetComponent<Rigidbody>();
+            int s0 = gm.Score;
+            Orienter(s, Vector3.forward, dir);
+            yield return Frapper(s, centre - dir * 0.4f, dir, _ => vPomme * 0.75f, 1f, () => o.Coince);
+            bool pris = o.Coince;
+            yield return Frapper0(s, dir, t => vPomme * 0.75f + 25f * t, 0.12f, () => false);
+            yield return Frapper0(s, dir, t => 5.5f - 180f * t, 0.05f, () => !o.Coince);
+            float v = Vector3.Dot(rb.linearVelocity, dir);
+            Verifier("Fruit pris puis arrêt sec : lancé", pris && !o.Coince && f.activeSelf && v > 1f && gm.Score == s0, $"parti à {v:0.0} m/s, score inchangé = {gm.Score == s0}");
+            s.transform.position = loin;
+            if (f.activeSelf) ReserveObjets.Rendre(f);
+            yield return null;
+        }
+
+        // Fruit pris au moment où la partie s'arrête : rendu à la réserve, plus rien sur la lame
+        {
+            var f = Poser(pomme);
+            var o = f.GetComponent<ObjetLance>();
+            Orienter(s, Vector3.forward, dir);
+            yield return Frapper(s, centre - dir * 0.4f, dir, _ => vPomme * 0.75f, 1f, () => o.Coince);
+            bool pris = o.Coince;
+            ReserveObjets.Rendre(f);
+            yield return null;
+            Verifier("Fruit pris puis rendu à la réserve", pris && prises.Nombre == 0 && !f.activeSelf, $"fruits sur la lame = {prises.Nombre}");
+            s.transform.position = loin;
+            yield return null;
+        }
+
+        // Bombe : le plat la renvoie, le tranchant la fait exploser
+        foreach (var (nom, tranchant, explose) in new[] { ("plat", Vector3.up, false), ("tranchant", dir, true) })
+        {
+            gm.AddScore(10);
+            int s0 = gm.Score;
+            var b = Poser(lanceur.bombPrefab);
+            Orienter(s, Vector3.forward, tranchant);
+            yield return Frapper(s, centre - dir * 0.6f, dir, _ => 6f, 0.17f, () => !b.activeSelf);
+            Verifier($"Bombe touchée par le {nom}", explose ? !b.activeSelf && gm.Score == s0 - s.bombPenalty : b.activeSelf && gm.Score == s0, $"active={b.activeSelf}, score {gm.Score - s0:+0;-0;0}");
+            s.transform.position = loin;
+            if (b.activeSelf) ReserveObjets.Rendre(b);
+            yield return null;
+        }
+
+        // Saut de position (rotation par crans, téléportation) : ce n'est pas un coup de sabre
+        {
+            var f = Poser(pomme);
+            Orienter(s, Vector3.forward, dir);
+            yield return Frapper(s, centre - dir * 1.5f, dir, _ => 0f, 0.05f, () => false);
+            s.transform.position += dir * 3f;
+            yield return null;
+            yield return null;
+            Verifier("Rotation par crans ou téléportation", f.activeSelf && trainee.Force < 0.01f, $"fruit intact={f.activeSelf}, traînée {trainee.Force:0.00}");
+            s.transform.position = loin;
+            ReserveObjets.Rendre(f);
+        }
+
+        // Vues : éclat de la coupe et feu selon la vitesse, puis traînée sur un vrai arc de cercle
+        yield return new WaitForSeconds(3.5f);
+        foreach (var modele in new[] { pomme, lanceur.fruitPrefabs[Mathf.Min(4, lanceur.fruitPrefabs.Length - 1)] })
+            foreach (float v in new[] { 2f, 4f, 6f, 8f, 12f })
+            {
+                foreach (var m in FindObjectsByType<MorceauFruit>(FindObjectsSortMode.None)) ReserveObjets.Rendre(m.gameObject);
+                var f = ReserveObjets.Prendre(modele, centre, Quaternion.identity);
+                Orienter(s, new Vector3(0.2f, -0.35f, 1f).normalized, dir);
+                s.SliceObject(f, centre, v);
+                foreach (var m in FindObjectsByType<MorceauFruit>(FindObjectsSortMode.None))
+                {
+                    m.Corps.isKinematic = true;
+                    bool haut = m.GetComponent<MeshFilter>().sharedMesh.bounds.center.y > modele.GetComponent<MeshFilter>().sharedMesh.bounds.center.y;
+                    m.transform.SetPositionAndRotation(centre + new Vector3(haut ? 0.2f : -0.2f, 0f, 0f), Quaternion.Euler(haut ? 60 : -60, 0, 0));
+                }
+                yield return new WaitForSeconds(0.45f);
+                Capturer($"eclat_{modele.name}_{v:00}.png", centre);
+                yield return new WaitForSeconds(3f);
+            }
+        foreach (var m in FindObjectsByType<MorceauFruit>(FindObjectsSortMode.None)) ReserveObjets.Rendre(m.gameObject);
+        foreach (float vPointe in new[] { 3f, 5f, 7f, 10f, 14f })
+        {
+            // Poignée fixe, la lame tourne autour : la pointe est à 0,86 m de la main
+            Vector3 main = centre + new Vector3(0f, -0.5f, 0.25f);
+            s.GetComponent<GesteLame>().enabled = false;
+            s.GetComponent<GesteLame>().enabled = true;
+            float angle = 60f;
+            while (angle > -30f)
+            {
+                Vector3 axe = Quaternion.Euler(0, 0, angle) * Vector3.up;
+                Orienter(s, axe, Quaternion.Euler(0, 0, -90) * axe);
+                s.transform.position += main - s.startSlicePoint.position;
+                angle -= vPointe / 0.86f * Mathf.Rad2Deg * Time.deltaTime;
+                yield return null;
+            }
+            Capturer($"trainee_{vPointe:00}.png", centre);
+            Verifier($"Traînée à {vPointe:0} m/s", vPointe <= 3f ? trainee.Force < 0.05f : trainee.Force > 0.1f, $"intensité {trainee.Force:0.00}, souffle volume {son.Volume:0.00} hauteur {son.Hauteur:0.00}");
+        }
+        s.transform.position = loin;
+        yield return null;
+        Time.captureDeltaTime = 0f;
+    }
+
+    // Continue le coup sans remettre la mesure du geste à zéro
+    IEnumerator Frapper0(SwordSlicer s, Vector3 geste, Func<float, float> vitesse, float duree, Func<bool> fini)
+    {
+        for (float t = 0f; t < duree && !fini(); t += Time.deltaTime)
+        {
+            s.transform.position += geste * (vitesse(t) * Time.deltaTime);
+            yield return null;
+        }
+    }
+
+    // Joueur loin du centre de sa zone de jeu et tourné : la tête doit revenir au départ, face aux menus
+    void TesterDepart()
+    {
+        var depart = FindFirstObjectByType<DepartJoueur>();
+        if (depart == null) { Verifier("Départ du joueur", false, "composant absent du rig"); return; }
+        Transform rig = depart.transform, tete = depart.GetComponent<Unity.XR.CoreUtils.XROrigin>().Camera.transform;
+        Vector3 p0 = rig.position, l0 = tete.localPosition;
+        Quaternion r0 = rig.rotation, lr0 = tete.localRotation;
+        tete.localPosition = new Vector3(3.2f, 0.1f, -2.4f);
+        tete.localRotation = Quaternion.Euler(15f, 140f, 5f);
+        float hauteur = tete.position.y;
+        depart.Placer();
+        Vector3 e = tete.position - p0; e.y = 0f;
+        float a = Vector3.Angle(Vector3.ProjectOnPlane(tete.forward, Vector3.up), r0 * Vector3.forward);
+        Verifier("Départ du joueur (4 m à côté, tourné de 140°)", e.magnitude < 0.01f && a < 1f && Mathf.Abs(tete.position.y - hauteur) < 0.01f, $"écart {e.magnitude * 100f:0.0} cm, angle {a:0.0}°, hauteur inchangée");
+        rig.SetPositionAndRotation(p0, r0);
+        tete.localPosition = l0;
+        tete.localRotation = lr0;
     }
 
     // Coût du calcul de coupe (EzySlice seul), par fruit : plan horizontal puis plans inclinés

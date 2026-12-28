@@ -27,6 +27,9 @@ public class ObjetLance : MonoBehaviour, IReinitialisable
     public int NumeroLancer { get; private set; }
     static int compteurLancers;
 
+    /// <summary>Entamé et pris sur une lame : ni compté, ni soumis à la durée de vie.</summary>
+    public bool Coince { get; set; }
+
     float minuteur;
     float altitudeDepart;
     bool gereParReserve;
@@ -39,9 +42,22 @@ public class ObjetLance : MonoBehaviour, IReinitialisable
         minuteur = dureeVie;
         altitudeDepart = transform.position.y;
         gereParReserve = true;
+        Coince = false;
     }
 
-    public void OnRendre() => gereParReserve = false;
+    public void OnRendre()
+    {
+        gereParReserve = false;
+        Coince = false;
+    }
+
+    /// <summary>Repart en vol depuis une lame, avec une durée de vie complète.</summary>
+    public void Relancer()
+    {
+        Coince = false;
+        minuteur = dureeVie;
+        altitudeDepart = transform.position.y;
+    }
 
     /// <summary>
     /// Marque l'objet comme résolu. Renvoie false s'il l'était déjà : le second sabre ne recompte rien.
@@ -56,7 +72,7 @@ public class ObjetLance : MonoBehaviour, IReinitialisable
     void Update()
     {
         // Objet posé hors réserve (socle de la galerie de debug) : pas de durée de vie
-        if (Resolu || !gereParReserve) return;
+        if (Resolu || Coince || !gereParReserve) return;
         minuteur -= Time.deltaTime;
         if (minuteur <= 0f || transform.position.y < altitudeDepart - margeSortie)
         {

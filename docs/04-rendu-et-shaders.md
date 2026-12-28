@@ -28,7 +28,7 @@ Une nuit réussie en jeu n'est pas une scène noire : c'est une scène **bleue e
 | **Ciel** | texture générée (`Ciel_NuitEtoilee`) : dégradé bleu nuit, étoiles, lune rouge | donne la direction de la lumière et l'identité visuelle |
 | **Lumière de lune** | directionnelle, bleu clair (0,62 ; 0,76 ; 1), intensité 0,9, ombres à **pleine force** | découpe les formes, ombres bien marquées |
 | **Lumière d'ambiance** | *Trilight* : ciel bleu, horizon bleu moyen, sol bleu sombre (+20 % pour voir les faces à l'ombre) | les faces non éclairées restent lisibles |
-| **Brouillard** | linéaire, de 8 à 85 m, **bleu nuit** (0,085 ; 0,13 ; 0,29) | le décor lointain devient une silhouette sombre sur le ciel, on sent la profondeur |
+| **Brouillard** | exponentiel au carré, densité 0,045, **bleu nuit** (0,085 ; 0,13 ; 0,29) | moins de 1 % de visibilité à 50 m ; le shader `CielBrume` applique la même loi au ciel, que le brouillard d'Unity ne touche pas |
 | **Lune rouge** | affichée rouge-orangé (1,0 ; 0,40 ; 0,24), comme les reflets des lames | rappel de couleur chaude au milieu du bleu |
 
 > [!TIP]

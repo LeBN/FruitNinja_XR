@@ -2,12 +2,14 @@ using UnityEngine;
 using EzySlice;
 using System.Collections;
 using System.Collections.Generic;
+using UnityEngine.XR.Interaction.Toolkit.Inputs.Haptics;
 
 /// <summary>
-/// Découpe avec le sabre : un segment (startSlicePoint -> endSlicePoint) détecte les objets
-/// "Sliceable". Fruit -> coupé en deux + jus au point de contact ; bombe -> explosion + pénalité ;
-/// fruit de départ -> lance la partie ; fruit de difficulté -> sélection ; fruit Retour -> menu principal.
-/// Les sons sont joués en 3D au point de contact (SonSpatial).
+/// Sabre : détecte les objets touchés par la lame et décide de la suite avec PhysiqueCoupe.
+/// - tranchant assez rapide : fruit coupé en deux + jus, bombe qui explose + pénalité ;
+/// - coup trop faible : le fruit entamé reste pris sur la lame (FruitsSurLame), sans compter ;
+/// - plat, dos ou contact lent : l'objet rebondit, avec un son selon sa matière.
+/// Fruits des menus : départ de la partie, difficulté, retour au menu principal.
 /// Part 2 : les fruits, la bombe, les morceaux et les effets viennent de la réserve (ReserveObjets) et y
 /// retournent ; un objet n'est résolu qu'une fois (ObjetLance.Resoudre), même touché par les deux sabres.
 /// </summary>
@@ -50,15 +52,24 @@ public class SwordSlicer : MonoBehaviour
     public string startButtonTag = "StartButton";
     public GameObject gameManager;
 
-    // Anti-répétition pendant le passage de la lame : date de la dernière coupe de chaque objet.
-    // (Part 1 : une coroutine et un WaitForSeconds alloués à chaque coupe.)
-    private readonly Dictionary<int, float> derniereCoupe = new Dictionary<int, float>(64);
+    // Objets que ce sabre ne touche plus pendant un court instant -> date de fin
+    private readonly Dictionary<long, float> ignoreJusqua = new Dictionary<long, float>(256);
     private float sliceCooldown = 0.15f; // 150 ms d'intervalle de securite
 
-    // Geste : position précédente de la lame, pour connaître sa direction de déplacement
-    private Vector3 debutPrecedent, finPrecedente;
-    private bool gesteConnu;
-    private Vector3 vitesseDebut, vitesseFin;
+    private GesteLame geste;
+    private FruitsSurLame prises;
+    private HapticImpulsePlayer manette;
+    private float vitesseCoup;      // vitesse de la lame pour la coupe en cours (éclat et feu des morceaux)
+
+    private void Awake()
+    {
+        geste = GesteLame.Pour(this);
+        if (!TryGetComponent(out prises)) prises = gameObject.AddComponent<FruitsSurLame>();
+        if (!TryGetComponent(out TraineeLame _)) gameObject.AddComponent<TraineeLame>();
+        manette = GetComponentInParent<HapticImpulsePlayer>(true);
+        // Les chocs lame / fruit sont calculés ici : sans cela, le moteur physique les pousserait une seconde fois
+        foreach (var c in GetComponentsInChildren<Collider>(true)) c.excludeLayers |= sliceableLayer;
+    }
 
     private GameObject ExplosionFx => PlatformFx.Pick(explosionVFX, explosionVFXQuest);
     private GameObject JuiceFx => PlatformFx.Pick(fruitJuiceFXPrefab, fruitJuiceFXPrefabQuest);
@@ -78,48 +89,102 @@ public class SwordSlicer : MonoBehaviour
         if (morceauPrefab != null) ReserveObjets.Prechauffer(morceauPrefab, 12);
     }
 
-    void FixedUpdate()
-    {
-        if (Physics.Linecast(startSlicePoint.position, endSlicePoint.position, out RaycastHit hit, sliceableLayer))
-        {
-            // Lame trop lente : elle touche sans couper (et pourra couper le même objet si elle accélère)
-            if (VitesseAuContact(hit.point).magnitude < vitesseMinCoupe) return;
+    static readonly RaycastHit[] touches = new RaycastHit[16];
+    static readonly HashSet<int> vusCetteImage = new HashSet<int>();
 
-            GameObject target = hit.collider.gameObject;
-            int id = target.GetInstanceID();
-            if (!derniereCoupe.TryGetValue(id, out float t) || Time.time - t > sliceCooldown)
+    /// <summary>
+    /// Une fois par image, après la mesure du geste. La lame est testée à plusieurs positions entre l'image
+    /// précédente et maintenant : un coup rapide ne passe pas à travers un fruit sans le toucher.
+    /// </summary>
+    void Update()
+    {
+        if (!geste.Valide) return;
+        int pas = Mathf.Clamp(Mathf.CeilToInt(geste.Deplacement / 0.06f), 1, 8);
+        vusCetteImage.Clear();
+        for (int i = 1; i <= pas; i++)
+        {
+            geste.Pose(i / (float)pas, out Vector3 debut, out Vector3 fin);
+            Vector3 axe = fin - debut;
+            int n = Physics.RaycastNonAlloc(debut, axe.normalized, touches, axe.magnitude, sliceableLayer);
+            for (int k = 0; k < n; k++)
             {
-                derniereCoupe[id] = Time.time;
-                SliceObject(target, hit.point);
+                GameObject cible = touches[k].collider.gameObject;
+                if (!cible.activeInHierarchy || !vusCetteImage.Add(cible.GetInstanceID())) continue;
+                Toucher(cible, touches[k].collider, touches[k].point);
             }
         }
     }
 
-    // Vitesse de la lame, mesurée à chaque image : c'est le rythme auquel la pose de la manette change
-    void Update()
+    // Décide de ce que devient l'objet touché : coupé, pris sur la lame ou renvoyé
+    void Toucher(GameObject cible, Collider collider, Vector3 contact)
     {
-        Vector3 debut = startSlicePoint.position, fin = endSlicePoint.position;
-        float dt = Time.deltaTime;
-        if (dt <= 0f) return;
-        vitesseDebut = gesteConnu ? (debut - debutPrecedent) / dt : Vector3.zero;
-        vitesseFin = gesteConnu ? (fin - finPrecedente) / dt : Vector3.zero;
-        debutPrecedent = debut;
-        finPrecedente = fin;
-        gesteConnu = true;
+        if (ignoreJusqua.TryGetValue(Cle(cible), out float fin) && Time.time < fin) return;
+
+        cible.TryGetComponent(out ObjetLance lance);
+        if (lance != null && (lance.Resolu || (lance.Coince && prises.Contient(lance)))) return;
+
+        var r = ReglagesSabre.Actifs;
+        var matiere = r.Trouver(cible);
+        cible.TryGetComponent(out Rigidbody rb);
+        Vector3 vObjet = rb != null && !rb.isKinematic ? rb.linearVelocity : Vector3.zero;
+        Vector3 vLame = VitesseAuContact(contact);
+        var res = PhysiqueCoupe.Decider(r, matiere, geste.Axe, geste.Tranchant, vLame, vObjet, vitesseMinCoupe);
+        if (res.issue == PhysiqueCoupe.Issue.Rien) return;
+
+        // Bombe : elle explose si le tranchant la frappe assez vite, sinon elle rebondit.
+        // Fruits des menus et de la galerie (hors réserve) : ils restent en place, un coup de tranchant normal suffit.
+        bool bombe = cible.CompareTag(bombTag), menu = lance == null || !cible.TryGetComponent(out ObjetPoole _);
+        bool tranchantFranc = res.vTranchant >= vitesseMinCoupe && res.angle <= r.angleMax && vLame.magnitude >= vitesseMinCoupe;
+        if (bombe || menu ? tranchantFranc : res.issue == PhysiqueCoupe.Issue.Coupe)
+        {
+            Ignorer(cible, sliceCooldown);
+            if (lance != null && lance.Coince) lance.Relancer();
+            SliceObject(cible, contact, vLame.magnitude);
+            return;
+        }
+
+        if (res.issue == PhysiqueCoupe.Issue.Coince && !bombe && !menu)
+        {
+            if (lance.Coince || !prises.Prendre(lance, geste, contact, res.entame, matiere)) return;
+            SonSpatial.Jouer(r.lamePrise, contact, r.volumeRebond);
+            Vibrations.EnvoyerA(manette, 0.35f, 0.05f);
+            return;
+        }
+
+        Vector3 surLame = geste.Debut.position + Vector3.Project(contact - geste.Debut.position, geste.Axe);
+        Vector3 versObjet = Vector3.ProjectOnPlane(collider.bounds.center - surLame, geste.Axe).normalized;
+        float approche = Vector3.Dot(vLame - vObjet, versObjet);
+        if (approche <= 0.2f) return;                                          // il s'éloigne déjà, ou simple frôlement
+        Ignorer(cible, sliceCooldown);
+        if (!menu && !lance.Coince && rb != null && !rb.isKinematic)
+        {
+            rb.linearVelocity = PhysiqueCoupe.Rebondir(r, matiere, versObjet, vLame, vObjet);
+            rb.angularVelocity += Vector3.Cross(versObjet, vLame - vObjet) * 0.8f;
+        }
+        // Discret : plus le choc est lent, plus le son est faible
+        float force = Mathf.Clamp01(approche / 6f);
+        SonSpatial.Jouer(r.ClipRebond(matiere.son), contact, r.volumeRebond * Mathf.Lerp(0.25f, 1f, force), 0.06f);
+        Vibrations.EnvoyerA(manette, Mathf.Lerp(0.1f, 0.4f, force), 0.03f);
     }
 
-    void OnDisable()
+    private Vector3 VitesseAuContact(Vector3 contact) => geste != null ? geste.Vitesse(geste.Place(contact)) : Vector3.zero;
+
+    /// <summary>L'objet n'est plus touché par ce sabre pendant ce temps (il vient d'être coupé, renvoyé ou lancé).</summary>
+    public void Ignorer(GameObject cible, float duree)
     {
-        gesteConnu = false;
-        vitesseDebut = vitesseFin = Vector3.zero;
+        if (ignoreJusqua.Count > 200) ignoreJusqua.Clear();
+        ignoreJusqua[Cle(cible)] = Time.time + duree;
     }
 
-    // Vitesse de la lame à l'endroit du contact (le bout va plus vite que la garde)
-    private Vector3 VitesseAuContact(Vector3 contact)
+    // Une instance de la réserve ressert pour plusieurs fruits : c'est le lancer qui compte, pas l'instance
+    private static long Cle(GameObject cible) =>
+        cible.TryGetComponent(out ObjetLance l) ? (1L << 40) + l.NumeroLancer : cible.GetInstanceID();
+
+    /// <summary>Fruit pris sur la lame, finalement tranché par l'accélération du sabre.</summary>
+    public void FinirCoupe(GameObject cible, Vector3 contact, float vitesse)
     {
-        Vector3 debut = startSlicePoint.position, axe = endSlicePoint.position - debut;
-        float t = Mathf.Clamp01(Vector3.Dot(contact - debut, axe) / Mathf.Max(axe.sqrMagnitude, 1e-6f));
-        return Vector3.Lerp(vitesseDebut, vitesseFin, t);
+        Ignorer(cible, sliceCooldown);
+        SliceObject(cible, contact, vitesse);
     }
 
     /// <summary>
@@ -135,8 +200,12 @@ public class SwordSlicer : MonoBehaviour
 
     public void SliceObject(GameObject target) => SliceObject(target, target != null ? target.transform.position : Vector3.zero);
 
-    public void SliceObject(GameObject target, Vector3 contactPoint)
+    /// <summary>Coupe sans condition (la décision est prise dans Toucher).</summary>
+    public void SliceObject(GameObject target, Vector3 contactPoint) => SliceObject(target, contactPoint, VitesseAuContact(contactPoint).magnitude);
+
+    public void SliceObject(GameObject target, Vector3 contactPoint, float vitesse)
     {
+        vitesseCoup = vitesse;
         if (target == null || !target.activeInHierarchy) return;
 
         // Objet lancé déjà résolu (coupé ou explosé, éventuellement par l'autre sabre) : rien à recompter
@@ -224,8 +293,9 @@ public class SwordSlicer : MonoBehaviour
             // (position et échelle MONDE du fruit, même pour un fruit rangé dans un parent)
             int sous = hull.upperHull != null ? hull.upperHull.subMeshCount : hull.lowerHull != null ? hull.lowerHull.subMeshCount : 1;
             Material[] mats = target.TryGetComponent(out ObjetLance l) ? l.MateriauxCoupe(crossSectionMaterial, sous) : MateriauxCoupe(target, sous);
-            PoserMorceau(hull.upperHull, mats, target.transform, originalVelocity, originalAngularVelocity);
-            PoserMorceau(hull.lowerHull, mats, target.transform, originalVelocity, originalAngularVelocity);
+            Color interieur = FruitColor(target) ?? Color.red;
+            PoserMorceau(hull.upperHull, mats, target.transform, originalVelocity, originalAngularVelocity, interieur);
+            PoserMorceau(hull.lowerHull, mats, target.transform, originalVelocity, originalAngularVelocity, interieur);
         }
         else
         {
@@ -242,12 +312,13 @@ public class SwordSlicer : MonoBehaviour
         return true;
     }
 
-    private void PoserMorceau(Mesh maillage, Material[] mats, Transform original, Vector3 vitesse, Vector3 vitesseAngulaire)
+    private void PoserMorceau(Mesh maillage, Material[] mats, Transform original, Vector3 vitesse, Vector3 vitesseAngulaire, Color interieur)
     {
         if (maillage == null) return;
         var go = ReserveObjets.Prendre(morceauPrefab, original.position, original.rotation);
         var m = go.GetComponent<MorceauFruit>();
         m.Habiller(maillage, mats, original.lossyScale, vitesse, vitesseAngulaire);
+        m.Trancher(interieur, vitesseCoup, vitesseMinCoupe);
         m.Corps.AddExplosionForce(cutForce, go.transform.position, 5f);
         m.Corps.AddTorque(Random.insideUnitSphere * 3f, ForceMode.Impulse);
     }

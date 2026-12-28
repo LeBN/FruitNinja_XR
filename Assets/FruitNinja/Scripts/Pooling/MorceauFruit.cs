@@ -20,6 +20,9 @@ public class MorceauFruit : MonoBehaviour, IReinitialisable
     Rigidbody corps;
     SphereCollider sphere;
     float minuteur;
+    FeuCoupe feu;
+    MaterialPropertyBlock bloc;
+    static readonly int IdCouleur = Shader.PropertyToID("_BaseColor"), IdEmission = Shader.PropertyToID("_EmissionColor");
 
     void Awake()
     {
@@ -46,12 +49,35 @@ public class MorceauFruit : MonoBehaviour, IReinitialisable
         corps.angularVelocity = vitesseAngulaire;
     }
 
+    /// <summary>
+    /// Face de coupe : plus sombre que la peau pour une coupe lente, de plus en plus lumineuse avec la vitesse
+    /// de la lame. Au-delà d'un seuil, le bord prend feu.
+    /// </summary>
+    public void Trancher(Color interieur, float vitesse, float vitesseMin)
+    {
+        var maillage = filtre.sharedMesh;
+        if (maillage == null || maillage.subMeshCount < 2) return;
+        var r = ReglagesSabre.Actifs;
+        float k = Mathf.InverseLerp(vitesseMin, r.vitesseEclatMax, vitesse);
+        bloc ??= new MaterialPropertyBlock();
+        Color c = interieur * Mathf.Lerp(r.eclatMin, 1f, k);
+        c.a = 1f;
+        bloc.SetColor(IdCouleur, c);
+        bloc.SetColor(IdEmission, interieur * (r.eclatEmission * k));
+        rendu.SetPropertyBlock(bloc, maillage.subMeshCount - 1);
+
+        if (vitesse < r.vitesseFeu || r.materiauFeu == null) return;
+        if (feu == null) feu = FeuCoupe.Creer(transform, r.materiauFeu);
+        feu.Allumer(maillage, Mathf.InverseLerp(r.vitesseFeu * 0.5f, r.vitesseFeu * 1.6f, vitesse), r.dureeFeu);
+    }
+
     public Rigidbody Corps => corps;
 
     public void OnPrendre() => minuteur = dureeVie;
 
     public void OnRendre()
     {
+        if (feu != null) feu.Eteindre();
         // Le maillage généré par la coupe n'est plus utilisé : on le libère tout de suite
         var m = filtre.sharedMesh;
         filtre.sharedMesh = null;

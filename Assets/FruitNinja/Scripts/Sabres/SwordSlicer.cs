@@ -60,6 +60,7 @@ public class SwordSlicer : MonoBehaviour
     private FruitsSurLame prises;
     private HapticImpulsePlayer manette;
     private float vitesseCoup;      // vitesse de la lame pour la coupe en cours (éclat et feu des morceaux)
+    private Vector3 directionCoup;  // sens du coup : les morceaux sont un peu entraînés par la lame
 
     private void Awake()
     {
@@ -109,19 +110,35 @@ public class SwordSlicer : MonoBehaviour
             for (int k = 0; k < n; k++)
             {
                 GameObject cible = touches[k].collider.gameObject;
-                if (!cible.activeInHierarchy || !vusCetteImage.Add(cible.GetInstanceID())) continue;
-                Toucher(cible, touches[k].collider, touches[k].point);
+                if (!cible.activeInHierarchy || vusCetteImage.Contains(cible.GetInstanceID())) continue;
+                if (Toucher(cible, touches[k].collider, touches[k].point, debut, fin)) vusCetteImage.Add(cible.GetInstanceID());
             }
         }
     }
 
-    // Décide de ce que devient l'objet touché : coupé, pris sur la lame ou renvoyé
-    void Toucher(GameObject cible, Collider collider, Vector3 contact)
+    // La zone de contact est plus large que le fruit, pour couper facilement. Un rebond ou une lame prise doivent
+    // au contraire se voir : ils attendent que la lame atteigne le modèle (assimilé à un ellipsoïde).
+    static bool ToucheModele(GameObject cible, Vector3 debut, Vector3 fin)
     {
-        if (ignoreJusqua.TryGetValue(Cle(cible), out float fin) && Time.time < fin) return;
+        if (!cible.TryGetComponent(out Renderer rendu)) return true;
+        Bounds b = rendu.localBounds;
+        Vector3 Reduit(Vector3 p)
+        {
+            Vector3 q = cible.transform.InverseTransformPoint(p) - b.center;
+            return new Vector3(q.x / Mathf.Max(b.extents.x, 1e-5f), q.y / Mathf.Max(b.extents.y, 1e-5f), q.z / Mathf.Max(b.extents.z, 1e-5f));
+        }
+        Vector3 a = Reduit(debut), d = Reduit(fin) - a;
+        float t = Mathf.Clamp01(-Vector3.Dot(a, d) / Mathf.Max(d.sqrMagnitude, 1e-9f));
+        return (a + d * t).sqrMagnitude <= 1f;
+    }
+
+    // Décide de ce que devient l'objet touché : coupé, pris sur la lame ou renvoyé. Faux : pas encore vraiment touché
+    bool Toucher(GameObject cible, Collider collider, Vector3 contact, Vector3 debutLame, Vector3 finLame)
+    {
+        if (ignoreJusqua.TryGetValue(Cle(cible), out float fin) && Time.time < fin) return true;
 
         cible.TryGetComponent(out ObjetLance lance);
-        if (lance != null && (lance.Resolu || (lance.Coince && prises.Contient(lance)))) return;
+        if (lance != null && (lance.Resolu || (lance.Coince && prises.Contient(lance)))) return true;
 
         var r = ReglagesSabre.Actifs;
         var matiere = r.Trouver(cible);
@@ -129,7 +146,7 @@ public class SwordSlicer : MonoBehaviour
         Vector3 vObjet = rb != null && !rb.isKinematic ? rb.linearVelocity : Vector3.zero;
         Vector3 vLame = VitesseAuContact(contact);
         var res = PhysiqueCoupe.Decider(r, matiere, geste.Axe, geste.Tranchant, vLame, vObjet, vitesseMinCoupe);
-        if (res.issue == PhysiqueCoupe.Issue.Rien) return;
+        if (res.issue == PhysiqueCoupe.Issue.Rien) return true;
 
         // Bombe : elle explose si le tranchant la frappe assez vite, sinon elle rebondit.
         // Fruits des menus et de la galerie (hors réserve) : ils restent en place, un coup de tranchant normal suffit.
@@ -140,31 +157,33 @@ public class SwordSlicer : MonoBehaviour
             Ignorer(cible, sliceCooldown);
             if (lance != null && lance.Coince) lance.Relancer();
             SliceObject(cible, contact, vLame.magnitude);
-            return;
+            return true;
         }
+        if (!ToucheModele(cible, debutLame, finLame)) return false;
 
         if (res.issue == PhysiqueCoupe.Issue.Coince && !bombe && !menu)
         {
-            if (lance.Coince || !prises.Prendre(lance, geste, contact, res.entame, matiere)) return;
+            if (lance.Coince || !prises.Prendre(lance, geste, contact, res.entame, matiere)) return true;
             SonSpatial.Jouer(r.lamePrise, contact, r.volumeRebond);
-            Vibrations.EnvoyerA(manette, 0.35f, 0.05f);
-            return;
+            Vibrations.EnvoyerA(manette, 0.5f, 0.06f);
+            return true;
         }
 
         Vector3 surLame = geste.Debut.position + Vector3.Project(contact - geste.Debut.position, geste.Axe);
         Vector3 versObjet = Vector3.ProjectOnPlane(collider.bounds.center - surLame, geste.Axe).normalized;
         float approche = Vector3.Dot(vLame - vObjet, versObjet);
-        if (approche <= 0.2f) return;                                          // il s'éloigne déjà, ou simple frôlement
+        if (approche <= 0.2f) return true;                                          // il s'éloigne déjà, ou simple frôlement
         Ignorer(cible, sliceCooldown);
         if (!menu && !lance.Coince && rb != null && !rb.isKinematic)
         {
             rb.linearVelocity = PhysiqueCoupe.Rebondir(r, matiere, versObjet, vLame, vObjet);
-            rb.angularVelocity += Vector3.Cross(versObjet, vLame - vObjet) * 0.8f;
+            rb.angularVelocity += Vector3.ClampMagnitude(Vector3.Cross(versObjet, vLame - vObjet), 4f);
         }
-        // Discret : plus le choc est lent, plus le son est faible
+        // Plus le choc est lent, plus le son est faible, mais il reste toujours audible
         float force = Mathf.Clamp01(approche / 6f);
-        SonSpatial.Jouer(r.ClipRebond(matiere.son), contact, r.volumeRebond * Mathf.Lerp(0.25f, 1f, force), 0.06f);
-        Vibrations.EnvoyerA(manette, Mathf.Lerp(0.1f, 0.4f, force), 0.03f);
+        SonSpatial.Jouer(r.ClipRebond(matiere.son), contact, r.volumeRebond * Mathf.Lerp(0.6f, 1f, force), 0.06f);
+        Vibrations.EnvoyerA(manette, Mathf.Lerp(0.25f, 0.6f, force), 0.045f);
+        return true;
     }
 
     private Vector3 VitesseAuContact(Vector3 contact) => geste != null ? geste.Vitesse(geste.Place(contact)) : Vector3.zero;
@@ -206,6 +225,7 @@ public class SwordSlicer : MonoBehaviour
     public void SliceObject(GameObject target, Vector3 contactPoint, float vitesse)
     {
         vitesseCoup = vitesse;
+        directionCoup = VitesseAuContact(contactPoint).normalized;
         if (target == null || !target.activeInHierarchy) return;
 
         // Objet lancé déjà résolu (coupé ou explosé, éventuellement par l'autre sabre) : rien à recompter
@@ -319,8 +339,12 @@ public class SwordSlicer : MonoBehaviour
         var m = go.GetComponent<MorceauFruit>();
         m.Habiller(maillage, mats, original.lossyScale, vitesse, vitesseAngulaire);
         m.Trancher(interieur, vitesseCoup, vitesseMinCoupe);
-        m.Corps.AddExplosionForce(cutForce, go.transform.position, 5f);
-        m.Corps.AddTorque(Random.insideUnitSphere * 3f, ForceMode.Impulse);
+
+        // La lame écarte les deux moitiés et les entraîne un peu ; elles basculent chacune de leur côté, d'autant
+        // plus que le coup est rapide. Plus de rotation au hasard : le geste se lit dans la chute.
+        Vector3 cote = m.VersDedans;
+        m.Corps.linearVelocity = vitesse + cote * (0.45f + 0.07f * vitesseCoup) + directionCoup * Mathf.Min(1.5f, 0.12f * vitesseCoup);
+        m.Corps.angularVelocity = vitesseAngulaire * 0.5f + Vector3.Cross(directionCoup, cote) * Mathf.Lerp(0.8f, 4f, vitesseCoup / 12f);
     }
 
     private Material[] MateriauxCoupe(GameObject original, int sousMaillages)

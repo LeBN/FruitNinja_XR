@@ -27,7 +27,7 @@ Material:
     m_Floats:
     - _Opacite: 0.9
     m_Colors:
-    - _Coeur: {r: 1.7, g: 0.2, b: 0.15, a: 1}
-    - _Couleur: {r: 1.2, g: 0.025, b: 0.03, a: 1}
+    - _Coeur: {r: 1.25, g: 0.42, b: 0.36, a: 1}
+    - _Couleur: {r: 1, g: 0.01, b: 0.025, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

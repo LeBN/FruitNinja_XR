@@ -1,14 +1,14 @@
 using UnityEngine;
 
 /// <summary>
-/// Traînée rouge derrière la lame. Elle relie les positions de la lame des derniers centièmes de seconde :
-/// vive près de la pointe et de la lame, transparente vers la garde et vers l'arrière.
-/// Longueur et intensité suivent la vitesse ; rien pour un geste lent, ni pour le plat ou le dos.
+/// Traînée rouge derrière la lame, en croissant : elle part de la garde et s'allonge vers la pointe, qui va plus
+/// vite et laisse la plus longue traînée. Pleine contre la lame, elle se déchire en mèches pointues (shader).
+/// Son intensité est GesteLame.Souffle : elle apparaît exactement quand la lame siffle.
 /// </summary>
 [DefaultExecutionOrder(50)]
 public class TraineeLame : MonoBehaviour
 {
-    const int MaxPoses = 40, Lisse = 32, Colonnes = 5;
+    const int MaxPoses = 40, Lisse = 28, Colonnes = 14;
     struct Pose { public Vector3 debut, fin; public float date, force; }
 
     readonly Pose[] poses = new Pose[MaxPoses];
@@ -23,7 +23,7 @@ public class TraineeLame : MonoBehaviour
     float force;
 
     /// <summary>Intensité actuelle (0 à 1).</summary>
-    public float Force => force;
+    public float Force => geste != null ? geste.Souffle : 0f;
 
     void Start()
     {
@@ -56,7 +56,6 @@ public class TraineeLame : MonoBehaviour
     void OnDisable()
     {
         nombre = 0;
-        force = 0f;
         if (rendu != null) rendu.enabled = false;
     }
 
@@ -71,8 +70,7 @@ public class TraineeLame : MonoBehaviour
         var r = ReglagesSabre.Actifs;
         if (!geste.Valide) { nombre = 0; force = 0f; rendu.enabled = false; return; }
 
-        float voulu = Mathf.InverseLerp(r.vitesseTrainee.x, r.vitesseTrainee.y, geste.VitesseFin.magnitude) * Mathf.InverseLerp(0.35f, 0.8f, geste.Alignement);
-        force = Mathf.Lerp(force, voulu, 1f - Mathf.Exp(-Time.deltaTime / 0.025f));
+        force = geste.Souffle;
 
         // Pose la plus récente en tête
         System.Array.Copy(poses, 0, poses, 1, MaxPoses - 1);
@@ -85,23 +83,23 @@ public class TraineeLame : MonoBehaviour
         if (utiles < 2 || forceMax < 0.01f) { rendu.enabled = false; return; }
 
         float duree = Mathf.Min(r.dureeTrainee, Time.time - poses[utiles - 1].date);
-        int s = 0;
-        for (int i = 0; i <= Lisse; i++)
+        for (int c = 0; c < Colonnes; c++)
         {
-            float a = i / (float)Lisse;                                    // 0 = lame, 1 = bout de la traînée
-            float date = Time.time - a * duree;
-            while (s < utiles - 2 && poses[s + 1].date > date) s++;
-            float k = Mathf.InverseLerp(poses[s].date, poses[s + 1].date, date);
-            Vector3 d = Courbe(s, k, utiles, false), f = Courbe(s, k, utiles, true);
-            float fo = Mathf.Lerp(poses[s].force, poses[s + 1].force, k);
-            float interieur = Mathf.Lerp(0.3f, 0.97f, a * a);            // croissant : s'affine vers l'arrière
-            for (int c = 0; c < Colonnes; c++)
+            float u = c / (float)(Colonnes - 1);                          // 0 = garde, 1 = pointe
+            // Chaque point de la lame garde sa propre longueur de traînée : c'est ce qui dessine la courbe
+            float flotte = 1f + 0.22f * (Mathf.PerlinNoise(u * 4f, Time.time * 7f) - 0.5f) * 2f * u;
+            float longueur = duree * Mathf.Clamp01(Mathf.Pow(u, r.courbeTrainee) * flotte);
+            int s = 0;
+            for (int i = 0; i <= Lisse; i++)
             {
-                float u = c / (float)(Colonnes - 1);
+                float a = i / (float)Lisse;                                // 0 = lame, 1 = bout de la traînée
+                float date = Time.time - a * longueur;
+                while (s < utiles - 2 && poses[s + 1].date > date) s++;
+                float k = Mathf.InverseLerp(poses[s].date, poses[s + 1].date, date);
                 int v = i * Colonnes + c;
-                sommets[v] = Vector3.LerpUnclamped(d, f, Mathf.Lerp(interieur, 1.01f, u));
+                sommets[v] = Vector3.LerpUnclamped(Courbe(s, k, utiles, false), Courbe(s, k, utiles, true), u * 1.01f);
                 uvs[v] = new Vector2(a, u);
-                couleurs[v] = new Color(1f, 1f, 1f, fo);
+                couleurs[v] = new Color(1f, 1f, 1f, Mathf.Lerp(poses[s].force, poses[s + 1].force, k));
             }
         }
         maillage.vertices = sommets;

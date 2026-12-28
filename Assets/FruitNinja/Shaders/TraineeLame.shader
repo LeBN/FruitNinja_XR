@@ -1,11 +1,12 @@
 // Traînée rouge de la lame. uv.x : 0 sur la lame, 1 au bout ; uv.y : 0 vers la garde, 1 à la pointe.
-// Dégradé transparent dans les deux sens, alpha prémultiplié. Compatible Single Pass Instanced.
+// Pleine contre la lame, puis déchirée en mèches qui finissent en pointe ; coeur clair, bords rouges.
+// Alpha prémultiplié. Compatible Single Pass Instanced.
 Shader "FruitNinja/TraineeLame"
 {
     Properties
     {
-        [HDR] _Couleur ("Rouge", Color) = (1.2, 0.025, 0.03, 1)
-        [HDR] _Coeur ("Filet vif, près de la pointe", Color) = (1.7, 0.2, 0.15, 1)
+        [HDR] _Couleur ("Rouge", Color) = (1.0, 0.01, 0.025, 1)
+        [HDR] _Coeur ("Coeur clair", Color) = (1.25, 0.42, 0.36, 1)
         _Opacite ("Opacité maximale", Range(0, 1)) = 0.9
     }
     SubShader
@@ -61,13 +62,19 @@ Shader "FruitNinja/TraineeLame"
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(i);
                 float x = i.uvForce.x, y = i.uvForce.y;
                 half force = i.uvForce.z;
-                half arriere = pow(saturate(1 - x), 1.6);
-                half bord = 1 - smoothstep(0.93, 1, y);
-                half travers = smoothstep(0, 0.85, y) * bord;
-                half filet = smoothstep(0.7, 0.9, y) * bord * arriere;
-                half a = saturate(arriere * travers * _Opacite * force);
-                half3 c = lerp(_Couleur.rgb, _Coeur.rgb, filet * force * 0.8);
-                return half4(c * a, a * 0.9);
+                // Mèches de largeurs inégales, inclinées vers la pointe : leur nombre augmente vers l'extérieur
+                float k = (y * y * 0.55 + y * 0.45) * 5 + 0.35 * sin(y * 9) - x * 0.45 + 1;
+                float id = floor(k), f = abs(frac(k) * 2 - 1);
+                float h = frac(sin(id * 12.9898) * 437.5), vie = 0.5 + 0.5 * sin(_Time.y * (9 + 5 * h) + id * 2.4);
+                float plein = 0.12 + 0.3 * h + 0.12 * vie;                               // la traînée est pleine jusque-là
+                float reste = 1 - pow(saturate((x - plein) / (0.98 - plein - 0.25 * h)), 0.75);   // largeur de la mèche, 0 à sa pointe
+                float d = min(reste - f * smoothstep(plein * 0.6, plein, x), min(y * 6, (1 - y) * 14));
+                float doux = fwidth(d) + 0.02;
+                half a = smoothstep(0, doux + 0.18, d);
+                half coeur = smoothstep(0.12, 0.75, d) * (1 - x) * smoothstep(0.15, 0.7, y);
+                a *= lerp(1, 0.35, x) * smoothstep(0, 0.35, y) * _Opacite * saturate(force * 1.5);
+                half3 c = lerp(_Couleur.rgb, _Coeur.rgb, coeur * saturate(0.35 + force));
+                return half4(c * a, a * 0.8);
             }
             ENDHLSL
         }

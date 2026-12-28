@@ -354,7 +354,7 @@ public class TestsJeu : MonoBehaviour
             yield return Frapper(s, centre - dir * 0.6f, dir, _ => 6f, 0.17f, () => !f.activeSelf);
             var rb = f.GetComponent<Rigidbody>();
             float v = f.activeSelf ? Vector3.Dot(rb.linearVelocity, dir) : 0f;
-            Verifier($"Coup à 6 m/s, {nom}", coupeVoulue ? !f.activeSelf && gm.Score == s0 + 1 : f.activeSelf && gm.Score == s0 && v > 4f,
+            Verifier($"Coup à 6 m/s, {nom}", coupeVoulue ? !f.activeSelf && gm.Score == s0 + 1 : f.activeSelf && gm.Score == s0 && v > 2.5f && v < 6.5f,
                      $"{(f.activeSelf ? $"renvoyé à {v:0.0} m/s" : "coupé")}, score +{gm.Score - s0}, traînée {trainee.Force:0.00}, souffle volume {son.Volume:0.00} hauteur {son.Hauteur:0.00}");
             s.transform.position = loin;
             if (f.activeSelf) ReserveObjets.Rendre(f);
@@ -372,7 +372,11 @@ public class TestsJeu : MonoBehaviour
             float entame = prises.Entame(o);
             yield return Frapper0(s, dir, _ => vPomme * 0.75f, 0.3f, () => false);
             Verifier("Coup faible : fruit pris sur la lame", pris && o.Coince && gm.Score == s0, $"{vPomme * 0.75f:0.0} m/s pour {vPomme:0.0} nécessaires : entamé à {entame * 100f:0} %, score inchangé = {gm.Score == s0}");
+            Verifier("Entaille visible sur le fruit pris", f.TryGetComponent(out Entaille ent) && ent.Ouverte && !f.GetComponent<Renderer>().enabled, "moitiés entrouvertes à la place du fruit entier");
             Capturer("contact_pris.png", f.transform.position);
+            CapturerDepuis("contact_pris_a.png", f.transform.position, new Vector3(-0.8f, 0.25f, -0.35f));
+            CapturerDepuis("contact_pris_b.png", f.transform.position, new Vector3(0.1f, 0.6f, -0.7f));
+            CapturerDepuis("contact_pris_c.png", f.transform.position, new Vector3(0.8f, 0.2f, 0.3f));
             yield return new WaitForSeconds(0.1f);
             Verifier("Fruit pris : pas de durée de vie", f.activeSelf && o.Coince, $"toujours sur la lame = {o.Coince}");
             yield return Frapper0(s, dir, t => Mathf.Min(14f, vPomme * 0.75f + 220f * t), 0.25f, () => !f.activeSelf);
@@ -477,7 +481,7 @@ public class TestsJeu : MonoBehaviour
                 yield return null;
             }
             Capturer($"trainee_{vPointe:00}.png", centre);
-            Verifier($"Traînée à {vPointe:0} m/s", vPointe <= 3f ? trainee.Force < 0.05f : trainee.Force > 0.1f, $"intensité {trainee.Force:0.00}, souffle volume {son.Volume:0.00} hauteur {son.Hauteur:0.00}");
+            Verifier($"Traînée à {vPointe:0} m/s", vPointe < 6f ? trainee.Force <= 0f && son.Volume <= 0f : trainee.Force > 0.05f && son.Volume > 0f, $"intensité {trainee.Force:0.00}, souffle volume {son.Volume:0.00} hauteur {son.Hauteur:0.00}");
         }
         s.transform.position = loin;
         yield return null;
@@ -540,6 +544,14 @@ public class TestsJeu : MonoBehaviour
             rapport.AppendLine(l); Debug.Log(l);
             Destroy(o);
         }
+    }
+
+    void CapturerDepuis(string nom, Vector3 cible, Vector3 ecart)
+    {
+        Vector3 avant = cam.transform.position;
+        cam.transform.position = cible + ecart;
+        Capturer(nom, cible);
+        cam.transform.position = avant;
     }
 
     void Capturer(string nom, Vector3 cible)

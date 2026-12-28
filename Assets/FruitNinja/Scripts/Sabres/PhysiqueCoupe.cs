@@ -63,13 +63,21 @@ public static class PhysiqueCoupe
         return Mathf.Sqrt(2f * m.Travail / mu);
     }
 
-    /// <summary>Vitesse de l'objet après un choc avec la lame (conservation de la quantité de mouvement).</summary>
+    /// <summary>
+    /// Vitesse de l'objet repoussé par la lame. Une lame tenue à la main ne catapulte pas un fruit mou : elle le
+    /// pousse. Il repart à peu près à la vitesse de la lame ; les coups forts s'amortissent (chair écrasée, poignet
+    /// qui cède) et un objet lourd part moins vite. Le frottement l'entraîne un peu le long de la lame.
+    /// </summary>
     /// <param name="versObjet">Direction de la lame vers le centre de l'objet, perpendiculaire à la lame.</param>
     public static Vector3 Rebondir(ReglagesSabre r, ReglagesSabre.Matiere m, Vector3 versObjet, Vector3 vLame, Vector3 vObjet)
     {
-        float approche = Vector3.Dot(vLame - vObjet, versObjet);
-        if (approche <= 0f) return vObjet;
-        return vObjet + versObjet * ((1f + m.rebond) * r.masseLame / (r.masseLame + m.masse) * approche);
+        float pousse = Vector3.Dot(vLame, versObjet), avant = Vector3.Dot(vObjet, versObjet);
+        if (pousse - avant <= 0f) return vObjet;
+        float amorti = pousse <= 3f ? pousse : 3f + (pousse - 3f) * 0.5f;
+        float lourd = Mathf.Clamp(1.38f / (1.2f + m.masse), 0.6f, 1f);
+        float apres = Mathf.Max(avant, amorti * lourd) + m.rebond * 0.15f * (pousse - avant);
+        Vector3 glisse = Vector3.ProjectOnPlane(vLame - vObjet, versObjet);
+        return vObjet + versObjet * (apres - avant) + glisse * 0.15f;
     }
 
     /// <summary>Force nécessaire pour avancer dans un objet déjà entamé (N) : énergie/m² × largeur en contact.</summary>

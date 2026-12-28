@@ -101,8 +101,9 @@ MonoBehaviour:
   eclatEmission: 0.75
   vitesseFeu: 7
   dureeFeu: 1.6
-  vitesseTrainee: {x: 3, y: 11}
-  dureeTrainee: 0.13
+  vitesseTrainee: {x: 6, y: 14}
+  dureeTrainee: 0.17
+  courbeTrainee: 1.7
   materiauFeu: {fileID: 2100000, guid: 20b850049a4a61543b1f135f2bef5e2d, type: 2}
   materiauTrainee: {fileID: 2100000, guid: d5bde9ac146b66945887c57cfb986cc2, type: 2}
   souffle: {fileID: 8300000, guid: e543d05449be2ae4db7562c01c5384af, type: 3}
@@ -112,4 +113,4 @@ MonoBehaviour:
   rebondCoque: {fileID: 8300000, guid: a194dd38d23658246ac8620e33976e48, type: 3}
   rebondMetal: {fileID: 8300000, guid: 3ebeefb7074659b468796ae31bb8d732, type: 3}
   lamePrise: {fileID: 8300000, guid: 0a9348b1eb104604eb79c8ef49b1667c, type: 3}
-  volumeRebond: 0.35
+  volumeRebond: 0.9

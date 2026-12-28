@@ -46,9 +46,10 @@ public class ReglagesSabre : ScriptableObject
     [Tooltip("Lumière propre ajoutée à la vitesse maximale.")] public float eclatEmission = 0.75f;
     [Tooltip("Au-delà, les bords coupés prennent feu.")] public float vitesseFeu = 7f;
     public float dureeFeu = 1.6f;
-    [Tooltip("Vitesse de la pointe où la traînée rouge apparaît, puis est à son maximum.")]
-    public Vector2 vitesseTrainee = new Vector2(3f, 11f);
-    [Tooltip("Durée de la traînée (s).")] public float dureeTrainee = 0.13f;
+    [Tooltip("Vitesse de la pointe où la lame commence à siffler (son et traînée), puis est à son maximum.")]
+    public Vector2 vitesseTrainee = new Vector2(6f, 14f);
+    [Tooltip("Durée de la traînée à la pointe (s).")] public float dureeTrainee = 0.17f;
+    [Tooltip("Courbure du croissant : 1 = triangle, plus grand = la traînée s'allonge surtout vers la pointe.")] [Range(0.5f, 4f)] public float courbeTrainee = 1.7f;
 
     [Header("Matériaux")]
     public Material materiauFeu;
@@ -59,7 +60,7 @@ public class ReglagesSabre : ScriptableObject
     public AudioClip souffle;
     [Range(0, 1)] public float volumeSouffle = 0.7f;
     public AudioClip rebondMou, rebondFerme, rebondCoque, rebondMetal, lamePrise;
-    [Range(0, 1)] public float volumeRebond = 0.35f;
+    [Range(0, 1)] public float volumeRebond = 0.9f;
 
     static ReglagesSabre actifs;
     public static ReglagesSabre Actifs

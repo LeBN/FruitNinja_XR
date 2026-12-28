@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
@@ -18,18 +19,36 @@ public class MorceauFruit : MonoBehaviour, IReinitialisable
     MeshFilter filtre;
     MeshRenderer rendu;
     Rigidbody corps;
-    SphereCollider sphere;
+    MeshCollider forme;
+    FaceCoupe face;
     float minuteur;
     FeuCoupe feu;
     MaterialPropertyBlock bloc;
+    static Mesh dome;
+    static PhysicsMaterial matiere;
     static readonly int IdCouleur = Shader.PropertyToID("_BaseColor"), IdEmission = Shader.PropertyToID("_EmissionColor");
+
+    /// <summary>De la face de coupe vers le reste du morceau (monde) : sens dans lequel la lame l'écarte.</summary>
+    public Vector3 VersDedans => transform.TransformDirection(face.dedans);
 
     void Awake()
     {
         filtre = GetComponent<MeshFilter>();
         rendu = GetComponent<MeshRenderer>();
         corps = GetComponent<Rigidbody>();
-        sphere = GetComponent<SphereCollider>();
+
+        // Demi-fruit = dôme posé sur sa face plate : il bascule et se pose, au lieu de rouler comme une bille.
+        // Le même petit dôme sert à tous les morceaux, seulement étiré à leurs dimensions.
+        if (TryGetComponent(out SphereCollider sphere)) sphere.enabled = false;
+        var go = new GameObject("Forme") { layer = gameObject.layer };
+        go.transform.SetParent(transform, false);
+        forme = go.AddComponent<MeshCollider>();
+        forme.convex = true;
+        forme.sharedMesh = Dome();
+        if (matiere == null)
+            matiere = new PhysicsMaterial("Morceau") { dynamicFriction = 0.8f, staticFriction = 0.9f, bounciness = 0.12f };
+        forme.sharedMaterial = matiere;
+        corps.angularDamping = 0.6f;
     }
 
     /// <summary>Donne au morceau son maillage (généré par la coupe), ses matériaux et sa vitesse.</summary>
@@ -38,20 +57,54 @@ public class MorceauFruit : MonoBehaviour, IReinitialisable
         filtre.sharedMesh = maillage;
         rendu.sharedMaterials = materiaux;
         transform.localScale = echelle;
-        if (sphere != null)
+        Transform t = forme.transform;
+        if (FaceCoupe.Mesurer(maillage, out face))
         {
-            // Même ajustement automatique que AddComponent<SphereCollider>() en Part 1
+            t.SetLocalPositionAndRotation(face.centre, Quaternion.LookRotation(face.w, face.dedans));
+            t.localScale = new Vector3(Mathf.Max(face.largeurU, 1e-4f), Mathf.Max(face.hauteur, 1e-4f), Mathf.Max(face.largeurW, 1e-4f));
+        }
+        else
+        {
             var b = maillage.bounds;
-            sphere.center = b.center;
-            sphere.radius = Mathf.Max(b.extents.x, Mathf.Max(b.extents.y, b.extents.z));
+            face.dedans = Vector3.up;
+            t.SetLocalPositionAndRotation(b.center - Vector3.up * b.extents.y, Quaternion.identity);
+            t.localScale = new Vector3(b.extents.x, b.size.y, b.extents.z);
         }
         corps.linearVelocity = vitesse;
         corps.angularVelocity = vitesseAngulaire;
     }
 
+    // Demi-ellipsoïde de rayon 1 et de hauteur 1, face plate en bas
+    static Mesh Dome()
+    {
+        if (dome != null) return dome;
+        const int N = 10;
+        var v = new List<Vector3>();
+        foreach (var (y, r) in new[] { (0f, 1f), (0.6f, 0.8f), (0.9f, 0.436f) })
+            for (int k = 0; k < N; k++)
+            {
+                float a = k * 2f * Mathf.PI / N;
+                v.Add(new Vector3(Mathf.Cos(a) * r, y, Mathf.Sin(a) * r));
+            }
+        v.Add(Vector3.up);
+        var tri = new List<int>();
+        for (int e = 0; e < 2; e++)
+            for (int k = 0; k < N; k++)
+            {
+                int a = e * N + k, b = e * N + (k + 1) % N;
+                tri.AddRange(new[] { a, a + N, b, b, a + N, b + N });
+            }
+        for (int k = 0; k < N; k++) tri.AddRange(new[] { 2 * N + k, 3 * N, 2 * N + (k + 1) % N });
+        for (int k = 1; k < N - 1; k++) tri.AddRange(new[] { 0, k, k + 1 });
+        dome = new Mesh { name = "Dome" };
+        dome.SetVertices(v);
+        dome.SetTriangles(tri, 0);
+        return dome;
+    }
+
     /// <summary>
     /// Face de coupe : plus sombre que la peau pour une coupe lente, de plus en plus lumineuse avec la vitesse
-    /// de la lame. Au-delà d'un seuil, le bord prend feu.
+    /// de la lame. Au-delà d'un seuil, elle prend feu.
     /// </summary>
     public void Trancher(Color interieur, float vitesse, float vitesseMin)
     {
@@ -68,7 +121,7 @@ public class MorceauFruit : MonoBehaviour, IReinitialisable
 
         if (vitesse < r.vitesseFeu || r.materiauFeu == null) return;
         if (feu == null) feu = FeuCoupe.Creer(transform, r.materiauFeu);
-        feu.Allumer(maillage, Mathf.InverseLerp(r.vitesseFeu * 0.5f, r.vitesseFeu * 1.6f, vitesse), r.dureeFeu);
+        feu.Allumer(face, Mathf.InverseLerp(r.vitesseFeu * 0.5f, r.vitesseFeu * 1.6f, vitesse), r.dureeFeu);
     }
 
     public Rigidbody Corps => corps;

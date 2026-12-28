@@ -39,6 +39,7 @@ public class GesteLame : MonoBehaviour
     {
         connu = Valide = false;
         VitesseDebut = VitesseFin = Vector3.zero;
+        Souffle = 0f;
     }
 
     void Update()
@@ -57,6 +58,11 @@ public class GesteLame : MonoBehaviour
         DebutPrecedent = d;
         FinPrecedente = f;
         connu = true;
+
+        Vector2 seuils = ReglagesSabre.Actifs.vitesseTrainee;
+        float voulu = Mathf.InverseLerp(seuils.x, seuils.y, VitesseFin.magnitude) * Mathf.InverseLerp(0.35f, 0.8f, Alignement);
+        Souffle = Valide ? Mathf.Lerp(Souffle, voulu, 1f - Mathf.Exp(-dt / (voulu > Souffle ? 0.02f : 0.045f))) : 0f;
+        if (Souffle < 0.01f && voulu <= 0f) Souffle = 0f;
     }
 
     Vector3 origineDebut, origineFin;
@@ -77,6 +83,13 @@ public class GesteLame : MonoBehaviour
 
     /// <summary>Vitesse à une place de la lame (la pointe va plus vite que la garde).</summary>
     public Vector3 Vitesse(float place) => Vector3.Lerp(VitesseDebut, VitesseFin, place);
+
+    /// <summary>
+    /// Force du souffle de la lame (0 à 1) : UN SEUL déclencheur pour le son du vent et la traînée lumineuse, qui
+    /// apparaissent donc toujours ensemble. Une vraie lame ne siffle que dans un geste rapide, tranchant en avant :
+    /// rien sous vitesseTrainee.x à la pointe, puis une montée rapide jusqu'à vitesseTrainee.y.
+    /// </summary>
+    public float Souffle { get; private set; }
 
     /// <summary>1 si le geste va dans le sens du tranchant, 0 pour le plat ou le dos.</summary>
     public float Alignement

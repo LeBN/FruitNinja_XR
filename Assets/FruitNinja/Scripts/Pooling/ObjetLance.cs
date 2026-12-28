@@ -35,6 +35,8 @@ public class ObjetLance : MonoBehaviour, IReinitialisable
     bool gereParReserve;
     Material[] materiauxCoupe;
 
+    void Awake() => PeauxFruits.Habiller(gameObject);
+
     public void OnPrendre()
     {
         EtatActuel = Etat.EnVol;
@@ -49,6 +51,7 @@ public class ObjetLance : MonoBehaviour, IReinitialisable
     {
         gereParReserve = false;
         Coince = false;
+        if (TryGetComponent(out Entaille e)) e.Fermer();
     }
 
     /// <summary>Repart en vol depuis une lame, avec une durée de vie complète.</summary>

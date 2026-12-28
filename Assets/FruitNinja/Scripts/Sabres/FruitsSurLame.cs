@@ -15,7 +15,8 @@ public class FruitsSurLame : MonoBehaviour
         public int lancer;
         public Rigidbody corps;
         public ReglagesSabre.Matiere matiere;
-        public float place, entame, vitesse, rayon, age;
+        public Entaille entaille;
+        public float place, entame, vitesse, age;
         public Vector3 ecart;            // du centre de la lame au centre du fruit, repère du sabre
         public Quaternion rotation;      // repère du sabre
         public Vector3 vLisse, aLisse;
@@ -36,16 +37,20 @@ public class FruitsSurLame : MonoBehaviour
 
     void Awake() => sabre = GetComponent<SwordSlicer>();
 
+    /// <summary>Faux si la lame est pleine, ou si elle passe à côté du modèle.</summary>
     public bool Prendre(ObjetLance o, GesteLame g, Vector3 contact, float entame, ReglagesSabre.Matiere m)
     {
         if (prises.Count >= Max || !o.TryGetComponent(out Rigidbody rb)) return false;
         geste = g;
         float place = g.Place(contact);
         Vector3 surLame = Vector3.Lerp(g.Debut.position, g.Fin.position, place);
+        if (!o.TryGetComponent(out Entaille entaille)) entaille = o.gameObject.AddComponent<Entaille>();
+        if (!entaille.Ouvrir(surLame, g.Axe, g.Tranchant, sabre.crossSectionMaterial, SwordSlicer.FruitColor(o.gameObject) ?? Color.red)) return false;
+        entaille.Avancer(entame);
         var p = new Prise
         {
             objet = o, lancer = o.NumeroLancer, corps = rb, matiere = m, place = place, entame = entame,
-            rayon = o.TryGetComponent(out Collider c) ? Mathf.Min(c.bounds.extents.x, c.bounds.extents.y) : 0.15f,
+            entaille = entaille,
             ecart = Quaternion.Inverse(transform.rotation) * (Centre(o) - surLame),
             rotation = Quaternion.Inverse(transform.rotation) * o.transform.rotation,
             vLisse = g.Vitesse(place),
@@ -97,11 +102,13 @@ public class FruitsSurLame : MonoBehaviour
     {
         foreach (var p in prises)
         {
-            // Le tranchant est à demiLargeur du milieu de la lame, enfoncé de « entame » dans le fruit
-            Vector3 t = Quaternion.Inverse(transform.rotation) * geste.Tranchant;
-            float voulu = ReglagesSabre.Actifs.demiLargeur + p.rayon * (1f - 2f * p.entame);
-            float actuel = Vector3.Dot(p.ecart, t);
-            p.ecart += t * ((voulu - actuel) * (1f - Mathf.Exp(-Time.deltaTime / 0.02f)));
+            // Le tranchant (à demiLargeur du milieu de la lame) doit être au fond de l'entaille, dans le modèle visible
+            if (p.objet == null) continue;
+            p.entaille.Avancer(p.entame);
+            Vector3 surLame = Vector3.Lerp(geste.Debut.position, geste.Fin.position, p.place), tranchant = geste.Tranchant;
+            Vector3 fond = Vector3.Lerp(p.entaille.Entree, p.entaille.Sortie, p.entame);
+            float manque = ReglagesSabre.Actifs.demiLargeur - Vector3.Dot(fond - surLame, tranchant);
+            p.ecart += Quaternion.Inverse(transform.rotation) * tranchant * (manque * (1f - Mathf.Exp(-Time.deltaTime / 0.02f)));
         }
         Poser();
     }
@@ -125,7 +132,7 @@ public class FruitsSurLame : MonoBehaviour
         p.objet.Relancer();
         p.corps.isKinematic = false;
         p.corps.linearVelocity = vitesse;
-        p.corps.angularVelocity = Random.insideUnitSphere * 4f;
+        p.corps.angularVelocity = Random.insideUnitSphere * 2f;
     }
 
     /// <summary>Retire un objet de la lame sans le lancer (coupé par l'autre sabre).</summary>

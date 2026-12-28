@@ -7,11 +7,18 @@ using UnityEngine;
 
 /// <summary>
 /// Remplit la table CouleursJus : pour chaque prefab de fruit, couleur vive de la texture qui couvre la
-/// plus grande surface du maillage. Les couleurs déjà présentes sont remplacées.
+/// plus grande surface du maillage. Pour la pastèque et l'avocat, c'est la couleur de la chair, pas de la peau. Les couleurs déjà présentes sont remplacées.
 /// </summary>
 public static class CalculCouleursJus
 {
     const string Chemin = "Assets/FruitNinja/Resources/" + CouleursJus.Nom + ".asset";
+
+    // Peau très différente de l'intérieur : couleur de la chair
+    static readonly Dictionary<string, Color> Chair = new Dictionary<string, Color>
+    {
+        { "Fruit_Pasteque", new Color(0.93f, 0.17f, 0.22f) },
+        { "Fruit_Avocat", new Color(0.72f, 0.82f, 0.32f) },
+    };
 
     [MenuItem("Fruity Ninja/Calculer les couleurs du jus")]
     public static void Calculer()
@@ -32,7 +39,7 @@ public static class CalculCouleursJus
             var tex = mat != null && mat.HasProperty("_MainTex") ? mat.mainTexture : null;
             if (tex == null || table.fruits.Any(e => e.maillage == mf.sharedMesh)) continue;
             if (!textures.TryGetValue(tex, out var lisible)) textures[tex] = lisible = Lire(tex);
-            var c = Dominante(mf.sharedMesh, lisible);
+            var c = Chair.TryGetValue(prefab.name, out var chair) ? chair : Dominante(mf.sharedMesh, lisible);
             table.fruits.Add(new CouleursJus.Entree { nom = prefab.name, maillage = mf.sharedMesh, couleur = c });
             Debug.Log($"[Jus] {prefab.name} : #{ColorUtility.ToHtmlStringRGB(c)}");
         }

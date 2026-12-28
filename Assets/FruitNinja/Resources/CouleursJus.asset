@@ -15,7 +15,7 @@ MonoBehaviour:
   fruits:
   - nom: Fruit_Avocat
     maillage: {fileID: 4300000, guid: 3f4d2118f6a772542a1635ef5bfa6982, type: 3}
-    couleur: {r: 0.30564106, g: 0.31886253, b: 0.16769168, a: 1}
+    couleur: {r: 0.72, g: 0.82, b: 0.32, a: 1}
   - nom: Fruit_Banane
     maillage: {fileID: 4300014, guid: 3f4d2118f6a772542a1635ef5bfa6982, type: 3}
     couleur: {r: 0.90384823, g: 0.7155242, b: 0.15527618, a: 1}
@@ -33,7 +33,7 @@ MonoBehaviour:
     couleur: {r: 0.96559864, g: 0.011433473, b: 0.010856052, a: 1}
   - nom: Fruit_Pasteque
     maillage: {fileID: 4300008, guid: 3f4d2118f6a772542a1635ef5bfa6982, type: 3}
-    couleur: {r: 0.2381366, g: 0.33143002, b: 0.08903905, a: 1}
+    couleur: {r: 0.93, g: 0.17, b: 0.22, a: 1}
   - nom: Fruit_Peche
     maillage: {fileID: 4300010, guid: 3f4d2118f6a772542a1635ef5bfa6982, type: 3}
     couleur: {r: 0.88374543, g: 0.3233985, b: 0.17513128, a: 1}

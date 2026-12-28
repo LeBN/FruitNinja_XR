@@ -1,7 +1,7 @@
-// Ciel étoilé (panorama latitude/longitude) vu à travers une couche de brume d'épaisseur limitée.
-// Le brouillard d'Unity ne touche pas le ciel : sans cela, il s'arrêterait net au-dessus des arbres.
-// Même loi que le brouillard « Exponential Squared » de la scène (même densité, même couleur) : le regard
-// traverse Épaisseur / sin(élévation) mètres de brume.
+// Ciel étoilé (panorama latitude/longitude) au-dessus d'une nappe de brume posée au sol, haute de 10 m.
+// À l'horizontale, le regard reste dans la nappe : l'horizon disparaît. Vers le haut, il en sort vite : la
+// lune et les étoiles restent visibles. Il traverse (sommet - oeil) / sin(élévation) mètres de brume, avec
+// la même loi et la même couleur que le brouillard « Exponential Squared » de la scène.
 Shader "FruitNinja/CielBrume"
 {
     Properties
@@ -10,7 +10,7 @@ Shader "FruitNinja/CielBrume"
         _Tint ("Teinte", Color) = (0.5, 0.5, 0.5, 0.5)
         _Exposure ("Exposition", Range(0, 8)) = 1
         _Rotation ("Rotation", Range(0, 360)) = 0
-        _HauteurBrume ("Épaisseur de la brume (m)", Float) = 40
+        _SommetBrume ("Sommet de la nappe de brume (hauteur monde, m)", Float) = 10.8
     }
     SubShader
     {
@@ -32,7 +32,7 @@ Shader "FruitNinja/CielBrume"
                 half4 _Tint;
                 half _Exposure;
                 float _Rotation;
-                float _HauteurBrume;
+                float _SommetBrume;
             CBUFFER_END
 
             struct Attributes
@@ -66,9 +66,9 @@ Shader "FruitNinja/CielBrume"
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(i);
                 float3 d = normalize(i.dir);
                 float2 uv = float2(0.5 - atan2(d.z, d.x) * INV_TWO_PI, 1 - acos(clamp(d.y, -1, 1)) * INV_PI);
-                half3 c = SAMPLE_TEXTURE2D_LOD(_MainTex, sampler_MainTex, uv, 0).rgb * _Tint.rgb * 2 * _Exposure;
+                half3 c = SAMPLE_TEXTURE2D_LOD(_MainTex, sampler_MainTex, uv, 0).rgb * _Tint.rgb * 4.59479380 * _Exposure;   // même facteur que Skybox/Panoramic en espace linéaire
                 // unity_FogParams.x = densité / racine(ln 2) : exp2(-x²) redonne exp(-(densité·distance)²)
-                float x = unity_FogParams.x * _HauteurBrume / max(d.y, 0.02);
+                float x = unity_FogParams.x * max(_SommetBrume - _WorldSpaceCameraPos.y, 0) / max(d.y, 0.02);
                 c = lerp(unity_FogColor.rgb, c, exp2(-min(x * x, 60)));
                 return half4(c, 1);
             }

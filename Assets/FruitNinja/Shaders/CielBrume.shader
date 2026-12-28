@@ -1,7 +1,7 @@
 // Ciel étoilé (panorama latitude/longitude) au-dessus d'une brume posée au sol (10 m au plus).
 // À l'horizontale, le regard reste dans la nappe : l'horizon disparaît. Vers le haut, il en sort vite : la
 // lune et les étoiles restent visibles. Il traverse épaisseur / sin(élévation) mètres de brume, avec
-// la même loi (Exponential ou Exponential Squared) et la même couleur que le brouillard de la scène.
+// la même loi et la même couleur que le brouillard de la scène.
 Shader "FruitNinja/CielBrume"
 {
     Properties
@@ -69,13 +69,15 @@ Shader "FruitNinja/CielBrume"
                 float2 uv = float2(0.5 - atan2(d.z, d.x) * INV_TWO_PI, 1 - acos(clamp(d.y, -1, 1)) * INV_PI);
                 half3 c = SAMPLE_TEXTURE2D_LOD(_MainTex, sampler_MainTex, uv, 0).rgb * _Tint.rgb * 4.59479380 * _Exposure;   // même facteur que Skybox/Panoramic en espace linéaire
                 float dist = _EpaisseurBrume / max(d.y, 0.02);
-                #if defined(FOG_EXP)
-                    float x = unity_FogParams.y * dist;            // densité / ln 2
+                #if defined(FOG_LINEAR)
+                    float clair = saturate(dist * unity_FogParams.z + unity_FogParams.w);
+                #elif defined(FOG_EXP)
+                    float clair = exp2(-min(unity_FogParams.y * dist, 60));
                 #else
-                    float x = unity_FogParams.x * dist;            // densité / racine(ln 2)
-                    x *= x;
+                    float x = unity_FogParams.x * dist;
+                    float clair = exp2(-min(x * x, 60));
                 #endif
-                c = lerp(unity_FogColor.rgb, c, exp2(-min(x, 60)));
+                c = lerp(unity_FogColor.rgb, c, clair);
                 return half4(c, 1);
             }
             ENDHLSL

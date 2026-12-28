@@ -51,7 +51,7 @@ En Part 1, une partie de 60 s en Normal créait et détruisait environ **60 obje
 Activer ou désactiver un objet (`SetActive`) appelle `OnEnable` / `OnDisable` sans refabriquer l'objet ni ses composants.
 
 > [!NOTE]
-> Le pool ne fait pas baisser à lui seul le **nombre total** de passages du ramasse-miettes : sur PC, la Part 2 en compte même davantage, à cause d'allocations présentes aussi dans le menu et dont l'origine n'est pas encore prouvée (voir [le rendu](tp/rendu-part2.md)).
+> Dans ce jeu, le pool ne fait pas baisser le **nombre total** de passages du ramasse-miettes (2 à 4 par partie dans les deux versions) : une soixantaine d'objets par minute, c'est trop peu pour le changer (voir [le rendu](tp/rendu-part2.md)).
 
 ## Pourquoi pas une seule instance cachée par objet ?
 

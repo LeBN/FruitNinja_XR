@@ -28,20 +28,20 @@ Légende : ✅ fait · 🟡 fait en partie · ⏳ à faire par moi (mesure dans 
 
 1. Les **prefabs FX complets** (jus, explosion) sont réutilisés via `EffetPoole` (pas les particules une à une).
 2. À chaque déclenchement : position, **couleurs d'origine rétablies**, particules effacées (`Clear`) puis relancées (`Play`), lumière de l'explosion remise à son intensité.
-3. Retour au pool quand toutes les particules sont mortes (`IsAlive`) ou après 3 s. Piège trouvé : la teinte du jus **multipliait** la couleur courante ; sur une instance réutilisée elle se serait accumulée (rouge puis vert = noir). Test : vert après rouge sur la **même instance** = vert pur ✅. 20 jus en 10 images : 20/20 joués, tous rendus ensuite.
+3. Retour au pool quand toutes les particules sont mortes (`IsAlive`) ou après 3 s. Piège trouvé : la teinte du jus **multipliait** la couleur courante ; sur une instance réutilisée elle se serait accumulée (rouge puis vert = noir). Test : vert après rouge sur la **même instance** = vert pur ✅. 20 jus en 10 images : 20/20 joués, tous rendus ensuite. Le jus prend la couleur de chaque fruit (table `CouleursJus`) : les fruits partagent un matériau blanc, leur couleur vient de la texture.
 4. **Morceaux** : EzySlice calcule de **nouveaux maillages** à chaque coupe (ils dépendent du coup). On réutilise le **porte-morceau** (`MorceauFruit` : GameObject, Rigidbody, collider) et on **détruit le maillage calculé** au retour. En Part 1, `Destroy(objet)` laissait ces maillages en mémoire jusqu'au changement de scène : **+110 maillages par partie** (Quest, 83 → ~190) ; Part 2 : **+10 à +18** (morceaux en vol).
 
 **Découpe selon le geste** (ajout) : le plan passe par le point de contact et contient l'axe de la lame et son déplacement ; sous 1,5 m/s, rien n'est coupé. Test : 4 directions × 3 emplacements (centre et deux bords), écart d'angle inférieur à 0,5°.
 
 Extras : fumée des canons et sons 3D passés par la même réserve ; anti-répétition du sabre sans coroutine.
 
-## Task 3 — Addressables pour les effets PCVR et Quest ✅ (⏳ test dans le casque)
+## Task 3 — Addressables pour les effets PCVR et Quest ✅ (chargé dans le casque pendant le banc)
 
 1. Package **Addressables 5.0.0** ; groupes **`FX_PCVR`** et **`FX_Quest`** ; adresses `FX/Jus/PCVR`, `FX/Explosion/PCVR`, `FX/Jus/Quest`, `FX/Explosion/Quest` ; labels `fx`, `pcvr`, `quest`.
 2. **Plateforme à l'exécution** : `Application.platform == Android` → `Quest`, sinon `PCVR` (`ChargeurEffets`). Chargement **asynchrone** (`LoadAssetAsync`), utilisation seulement après `Succeeded` (~2,6 s dans l'éditeur au premier chargement).
 3. Les prefabs chargés **alimentent les pools** (6 jus, 2 explosions préparés).
 4. **Libération** : en quittant la scène, les clones (actifs et rangés) sont détruits, puis les handles libérés **après** la fermeture de la scène (`sceneUnloaded`, `LiberationAddressables`) : aucun clone ne survit à sa ressource.
-5. **Builds** : `ConstructionBuilds` n'inclut que les groupes de la plateforme et génère le contenu avant chaque build. Contenu vérifié dans les journaux de build : Quest → `fx_quest` (225 Ko) + `sabre_quest` (1,3 Mo) ; Windows → `fx_pcvr` (407 Ko) + `sabre_pcvr` (5,1 Mo). **Échec du chargement** (adresse absente) testé : message « ÉCHEC… », le jeu continue sans effet, score correct ✅. Build Windows testé (banc complet) ; APK Quest construit, test dans le casque ⏳.
+5. **Builds** : `ConstructionBuilds` n'inclut que les groupes de la plateforme et génère le contenu avant chaque build. Contenu vérifié dans les journaux de build : Quest → `fx_quest` (225 Ko) + `sabre_quest` (1,3 Mo) ; Windows → `fx_pcvr` (407 Ko) + `sabre_pcvr` (5,1 Mo). **Échec du chargement** (adresse absente) testé : message « ÉCHEC… », le jeu continue sans effet, score correct ✅. Build Windows testé (banc complet) ; APK Quest testé avec le banc complet dans le casque.
 
 ## Task 4 — Un autre prefab adapté aux plateformes : le sabre ✅ (⏳ apparence dans le casque)
 
@@ -50,26 +50,24 @@ Extras : fumée des canons et sons 3D passés par la même réserve ; anti-rép�
 3. Groupes **`Sabre_PCVR`** / **`Sabre_Quest`**, adresse `Sabre/{variante}` (`ChargeurSabres`).
 4. **Inclus ≠ chargé** : le nom d'un groupe ne filtre rien, c'est **Include In Build** qui décide (réglé par le script de build). La galerie de debug demande les **deux** variantes : celle de l'autre plateforme échoue (« non inclus »), ce qui montre le filtrage. Bundle du sabre : **5,1 Mo** (PC) contre **1,3 Mo** (Quest), soit ~4× moins.
 
-## Task 5 — Analyse des performances et de la mémoire 🟡
+## Task 5 — Analyse des performances et de la mémoire ✅
 
 **Protocole** (identique Part 1 / Part 2) : banc automatique, 3 parties Normal de 60 s, graine fixe, coupe au sommet de chaque fruit et d'une bombe sur trois, retour au menu entre les parties ; builds **Development** ; phases chargement / partie / menu séparées.
 
-### PC (RTX 3080, build Windows, scène `Game_ToonScapes`, 1280×720 **sans VR**, 90 i/s) — à refaire avec la version finale
+### PC (RTX 3080, build Windows, scène `Game_ToonScapes`, 1920×1080 **sans VR**, 90 i/s)
 
 | Indicateur (pendant les parties) | Part 1 | Part 2 |
 |---|---|---|
-| durée d'image moyenne / centile 99 | 11,15 ms / 11,5–12,9 ms | 11,13 ms / 11,5–11,6 ms |
-| **pire image** (parties 1 / 2 / 3) | **74 / 22 / 23 ms** | **56 / 15 / 13 ms** |
-| `Instantiate` max par image | 2,40 ms | **0,44 ms** |
-| physique max par image | 19,7 ms | **2,6 ms** |
-| objets lancés créés / détruits par partie | 60–67 / 60–67 | **0 / 0** (56–65 réutilisés) |
-| effets créés / détruits par partie | 53–62 / 52–60 | **0 / 0** (48–56 réutilisés) |
-| maillages en fin de partie (début 273) | 373–391 | **284–292** |
-| mémoire Unity en fin de partie | 779–781 Mo | 779–781 Mo |
-| allocations : surplus dû au jeu (partie − menu) | +1,0 Ko/image | **≈ 0** |
-| allocations totales | 0,37–0,57 Mo/s (14–21 GC/partie) | 1,0–1,4 Mo/s (35–51 GC/partie) |
-
-**Lecture** : le pooling supprime les créations/destructions, les allocations **dues au jeu** et la fuite de maillages, et lisse les pics (pire image 23 → 13 ms en régime établi). En revanche la Part 2 montre un **surcoût constant d'environ 11 Ko par image, présent aussi dans le menu** (sans aucun objet de jeu) : il ne vient pas du pooling mais d'un composant global, peut-être l'exécution des Addressables en build Development (non prouvé). Les passages du GC sont plus nombreux, et le plus long est aussi plus long (`GC.Collect` max : 2,7–3,0 ms en Part 1, 5,0–5,5 ms en Part 2). **À confirmer** avec une capture Profiler d'une build de mesure (fichiers `.raw` prévus par le banc), et à comparer dans une build non-Development.
+| durée d'image moyenne / centile 99 | 11,1 ms / 11,5 ms | 11,1 ms / 11,4–11,6 ms |
+| pire image (parties 1 / 2 / 3) | 40 / 12 / 12 ms | 52 / 12 / 12 ms |
+| `Instantiate` max par image | 0,75–0,87 ms | **0,26–0,31 ms** |
+| objets lancés créés / réutilisés par partie | 58–62 / 0 | **0 / 54–69** |
+| effets créés / réutilisés par partie | 53–58 / 0 | **0 / 49–63** |
+| maillages, début → fin de partie | 273 → 373–385 | **274 → 288–296** |
+| mémoire Unity en fin de partie | 848–849 Mo | 848–849 Mo |
+| mémoire allouée | 96–117 Ko/s | 94–120 Ko/s |
+| passages du GC par partie | 3–4 | 3–4 |
+| temps GPU moyen | 4,4 ms | 4,4–4,5 ms |
 
 ![Durée des images](../images/part2/images_partie2.png)
 ![Allocations et GC](../images/part2/allocations_gc.png)
@@ -80,17 +78,34 @@ Extras : fumée des canons et sons 3D passés par la même réserve ; anti-rép�
 
 | Indicateur (pendant les parties) | Part 1 | Part 2 |
 |---|---|---|
-| durée d'image moyenne / centile 99 | 13,9 ms / 15,9–16,0 ms | ⏳ |
-| pire image | 254 ms (partie 1), 25 ms ensuite | ⏳ |
-| allocations / passages du GC | 315–340 Ko/s / 7–8 par partie | ⏳ |
-| objets lancés créés / détruits | 57–67 par partie | ⏳ |
-| maillages | 83 → ~190 par partie | ⏳ |
+| durée d'image moyenne / centile 99 | 13,9 ms / 15,8–16,0 ms | 13,9 ms / 15,5–15,6 ms |
+| pire image (parties 1 / 2 / 3) | 25 / 24 / 25 ms | 22 / **116** / 28 ms |
+| images de plus de 1,5 fois la durée normale | 7 / 2 / 5 | 2 / 3 / 1 |
+| `Instantiate` max par image | 0,61–0,72 ms | **0,31–0,43 ms** |
+| objets lancés créés / réutilisés par partie | 58–67 / 0 | **0 / 58–62** |
+| effets créés / réutilisés par partie | 53–58 / 0 | **0 / 48–57** |
+| maillages, début → fin de partie | 83 → 185–191 | **84 → 100** |
+| mémoire allouée | 104–120 Ko/s | 88–108 Ko/s |
+| passages du GC par partie | 2–3 | 2–3 |
+| temps GPU médian (OVR Metrics) | 9,8 ms | 9,7 ms |
 
-La mesure Part 2 sur Quest est en cours.
+![Durée des images sur Quest](../images/part2/quest/images_partie2.png)
+![Mémoire et maillages sur Quest](../images/part2/quest/memoire_maillages.png)
+
+### Lecture
+
+- **Ce que le pooling change** : plus aucun fruit, bombe, jus ou explosion créé en partie, un coût maximal d'`Instantiate` divisé par 1,5 à 3, et une centaine de maillages de moins gardés en mémoire à la fin d'une partie.
+- **Ce qu'il ne change pas ici** : la fluidité moyenne (les deux versions tiennent déjà 72 et 90 i/s) et le nombre de passages du GC. Une soixantaine d'objets par minute, c'est trop peu pour peser sur ces deux indicateurs.
+- **Non expliqué** : une image isolée de 116 ms sur Quest (partie 2), à un moment sans fruit en l'air, sans GC ni création d'objet.
+- **Première partie sur PC** : une image longue (40 et 52 ms) dans les deux versions, absente ensuite.
+
+> **Erreur de mesure corrigée.** Mes premières mesures donnaient 14 à 21 GC par partie en Part 1 et 35 à 51 en Part 2 sur PC. La cause était la **console d'erreurs des builds Development** : elle s'ouvre dès qu'une erreur est écrite, puis alloue à chaque image. La capture Profiler l'a montré (`GUI.Repaint`). En Part 1, l'erreur venait du tag `Sliceable` absent ; en Part 2, du reflet lancé sur des sabres désactivés (corrigé). Le banc coupe maintenant cette console et les deux versions ont été remesurées.
+
+**Limites** : une seule série par version ; manettes éteintes sur Quest, donc sabres non affichés (coût mesuré à part : environ 0,35 ms de GPU) ; PC sans VR.
 
 ### Tests séquentiels et visuels
 
-19 tests automatiques, **0 échec** (double comptage, réutilisation, remise à zéro, durée de vie, effets en rafale, teinte, maillages libérés, 3 parties, échec Addressables).
+44 tests automatiques, **0 échec** (découpe selon le geste, couleur du jus, double comptage, réutilisation, remise à zéro, durée de vie, effets en rafale, teinte, maillages libérés, 3 parties, échec Addressables).
 
 ![Vérifications visuelles](../images/part2/tests_visuels.png)
 
@@ -105,14 +120,14 @@ Outil `AnalyseRendu` (*Fruity Ninja → Analyse*) : balayage 360° depuis le jou
 | `Game_ToonScapes` (high poly) | ≈ 651 000 | ≈ 474 | 169 Mo | 1 065 250 |
 | `Game` (low poly) | ≈ 56 000 | ≈ 492 | 8 Mo | 79 834 |
 
-Mesuré dans le build PC (une seule vue, ombres comprises) : **≈ 1,55 million de triangles par image**, GPU **2,4 ms** sur RTX 3080 en 1280×720.
+Mesuré dans le build PC (une seule vue, ombres comprises) : **≈ 1,55 million de triangles par image**, GPU **4,4 ms** sur RTX 3080 en 1920×1080 (2,4 ms en 1280×720).
 
 **Budgets PC VR de Meta (Rift, carte de référence de la classe GTX 970 / 1060)** : 1 à 2 millions de triangles et 500 à 1 000 draw calls par image, 90 Hz (11,1 ms). Une **GTX 1060 6 Go** (1 280 cœurs, 4,4 TFLOPS, 192 Go/s, 6 Go) est environ **2,6 à 3× moins rapide** qu'une RTX 3080.
 
 - **Géométrie** : en VR, la passe d'ombres + deux yeux porte la scène high poly vers **2 à 3 millions de triangles** : au-dessus du budget d'une GTX 1060.
-- **Temps GPU estimé** : ⏳ à recalculer. La première estimation partait d'une mesure notée 1920×1080 alors qu'elle était en 1280×720.
+- **Temps GPU estimé** (ordre de grandeur) : entre les deux résolutions, le temps GPU suit environ 0,8 ms + 1,74 ms par million de pixels. Un rendu stéréo au format Link (≈ 7 millions de pixels) donnerait ≈ 13 ms sur la RTX 3080, donc **≈ 34 à 39 ms** sur une GTX 1060 ; au format Rift S (≈ 3,7 millions de pixels), ≈ 19 à 22 ms. Le budget est de 11,1 ms à 90 Hz. Estimation plutôt pessimiste : à 90 i/s, la RTX 3080 n'est pas chargée à fond et tourne peut-être à fréquence réduite.
 - **Mémoire** : 169 Mo de textures + ~90 Mo de maillages tiennent dans 6 Go.
-- **Conclusion provisoire** (sur la géométrie seulement) : le décor détaillé dépasse le budget conseillé pour une GTX 1060 ; l'option **Décor détaillé : Non** (low poly, ~56 000 triangles) est le réglage le plus sûr, ou il faudrait réduire la distance d'ombre (50 m) et le biais de LOD. Estimation par ratio de performances : à confirmer sur une vraie GTX 1060.
+- **Conclusion** : le décor détaillé ne tiendrait très probablement pas 90 Hz en VR sur une GTX 1060; l'option **Décor détaillé : Non** (low poly, ~56 000 triangles) est le réglage le plus sûr, ou il faudrait réduire la distance d'ombre (50 m) et le biais de LOD. Estimation par ratio de performances : à confirmer sur une vraie GTX 1060.
 
 Sources : [Meta — PC VR performance guidelines](https://developers.meta.com/horizon/documentation/native/pc/dg-performance-guidelines/), [TechPowerUp — GTX 1060 6 GB](https://www.techpowerup.com/gpu-specs/geforce-gtx-1060-6-gb.c3250), [PassMark — GTX 1060 vs RTX 3080](https://www.videocardbenchmark.net/compare/GeForce-GTX-1060-3GB-vs-GeForce-RTX-3080/3566vs4282).
 

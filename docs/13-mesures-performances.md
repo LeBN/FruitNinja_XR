@@ -31,10 +31,10 @@ Le banc n'alloue aucune mémoire pendant les parties : ses mesures vont dans des
 
 | Élément | Réglage |
 |---|---|
-| Versions | Part 1 = tag `part1-mesure` (Part 1 + instrumentation seule) ; Part 2 = branche `main` |
+| Versions | Part 1 = branche `part1-mesure-bis` (tag `part1-mesure`, Part 1 + instrumentation seule, console coupée) ; Part 2 = branche `main` |
 | Builds | **Development** (nécessaire au Profiler et aux compteurs de rendu), identifiants distincts pour que les deux versions coexistent sur le casque |
 | Quest 3 | build Android autonome, scène `Game` (décor low poly, celui du Quest par défaut), 72 Hz, casque posé sur le bureau (capteur de port forcé par adb) |
-| PC | build Windows, scène `Game_ToonScapes` (décor par défaut du PC), fenêtre 1280 × 720 **sans VR**, cadence calée à 90 images/s |
+| PC | build Windows, scène `Game_ToonScapes` (décor par défaut du PC), plein écran 1920 × 1080 **sans VR**, cadence calée à 90 images/s |
 | Éditeur | mode Play, scène `Game`, cadence calée à 90 images/s |
 | Séquence | 3 parties Normal de 60 s, retours au menu, graine 1234 |
 | Phases séparées | **chargement** (scène + préparation des réserves et des Addressables), **partie**, **fin**, **menu** |
@@ -72,6 +72,7 @@ Le banc n'alloue aucune mémoire pendant les parties : ses mesures vont dans des
 
 ## Limites
 
+- **Console des builds Development** : elle s'ouvre à la première erreur et alloue à chaque image. Le banc la coupe (`Debug.developerConsoleEnabled = false`), sinon elle fausse les allocations et le GC.
 - **Sur Quest**, Unity ne fournit ni le temps GPU, ni les draw calls dans ce build : ils viennent d'OVR Metrics Tool, ou ne sont pas mesurés.
 - **Sur PC**, le banc tourne **sans casque** (aucune session Link possible sans quelqu'un pour l'accepter) : les temps GPU ne sont pas ceux de la VR stéréo, mais la comparaison CPU / mémoire entre Part 1 et Part 2 reste valable.
 - Les mesures de l'**éditeur** incluent son propre coût (inspecteurs, mode Play) : elles servent à valider la séquence, pas à conclure.

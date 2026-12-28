@@ -139,6 +139,26 @@ public class TestsJeu : MonoBehaviour
         yield return new WaitForSeconds(0.15f);
         Capturer("test_jus_vert_apres_rouge.png", devant);
 
+        // 7 bis. Le jus prend la couleur du fruit (et pas le blanc du matériau commun)
+        yield return new WaitForSeconds(3.5f);   // plus aucune particule des tests précédents
+        var lanceurFruits = FindFirstObjectByType<FruitSpawnerManager>();
+        var modeles = new List<GameObject>(lanceurFruits.fruitPrefabs) { lanceurFruits.goldenFruitPrefab };
+        foreach (var modele in modeles)
+        {
+            var fj = ReserveObjets.Prendre(modele, devant, Quaternion.identity);
+            fj.GetComponent<Rigidbody>().isKinematic = true;
+            Color? cj = SwordSlicer.FruitColor(fj);
+            yield return null;
+            Capturer($"jus_{modele.name}_fruit.png", devant);
+            ReserveObjets.Rendre(fj);
+            var ej = EffetsJeu.Jouer(EffetsJeu.Type.Jus, devant, cj);
+            bool colore = cj.HasValue && Mathf.Max(cj.Value.r, cj.Value.g, cj.Value.b) - Mathf.Min(cj.Value.r, cj.Value.g, cj.Value.b) > 0.15f;
+            Verifier($"Jus coloré : {modele.name}", colore, cj.HasValue ? "#" + ColorUtility.ToHtmlStringRGB(cj.Value) : "aucune couleur");
+            yield return new WaitForSeconds(0.12f);
+            Capturer($"jus_{modele.name}_effet.png", devant);
+            ReserveObjets.Rendre(ej);
+        }
+
         // 8. Morceaux : porte-morceaux réutilisés, maillages générés libérés au retour
         var f3 = ReserveObjets.Prendre(pomme, devant, Quaternion.identity);
         f3.GetComponent<Rigidbody>().isKinematic = true;

@@ -1,0 +1,45 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 279ec7e1708215445b0fcfc063f770a6, type: 3}
+  m_Name: CouleursJus
+  m_EditorClassIdentifier: Assembly-CSharp::CouleursJus
+  fruits:
+  - nom: Fruit_Avocat
+    maillage: {fileID: 4300000, guid: 3f4d2118f6a772542a1635ef5bfa6982, type: 3}
+    couleur: {r: 0.30564106, g: 0.31886253, b: 0.16769168, a: 1}
+  - nom: Fruit_Banane
+    maillage: {fileID: 4300014, guid: 3f4d2118f6a772542a1635ef5bfa6982, type: 3}
+    couleur: {r: 0.90384823, g: 0.7155242, b: 0.15527618, a: 1}
+  - nom: Fruit_Cacahuete
+    maillage: {fileID: 4300018, guid: 3f4d2118f6a772542a1635ef5bfa6982, type: 3}
+    couleur: {r: 0.8035126, g: 0.6533827, b: 0.46642798, a: 1}
+  - nom: Fruit_Cerises
+    maillage: {fileID: 4300012, guid: 3f4d2118f6a772542a1635ef5bfa6982, type: 3}
+    couleur: {r: 0.6170397, g: 0.08632926, b: 0.15796955, a: 1}
+  - nom: Fruit_Citron
+    maillage: {fileID: 4300002, guid: 3f4d2118f6a772542a1635ef5bfa6982, type: 3}
+    couleur: {r: 0.9821491, g: 0.9122645, b: 0.4799362, a: 1}
+  - nom: Fruit_Fraise
+    maillage: {fileID: 4300004, guid: 3f4d2118f6a772542a1635ef5bfa6982, type: 3}
+    couleur: {r: 0.96559864, g: 0.011433473, b: 0.010856052, a: 1}
+  - nom: Fruit_Pasteque
+    maillage: {fileID: 4300008, guid: 3f4d2118f6a772542a1635ef5bfa6982, type: 3}
+    couleur: {r: 0.2381366, g: 0.33143002, b: 0.08903905, a: 1}
+  - nom: Fruit_Peche
+    maillage: {fileID: 4300010, guid: 3f4d2118f6a772542a1635ef5bfa6982, type: 3}
+    couleur: {r: 0.88374543, g: 0.3233985, b: 0.17513128, a: 1}
+  - nom: Fruit_Poire
+    maillage: {fileID: 4300006, guid: 3f4d2118f6a772542a1635ef5bfa6982, type: 3}
+    couleur: {r: 0.8148515, g: 0.82651407, b: 0.43083626, a: 1}
+  - nom: Fruit_Pomme
+    maillage: {fileID: 4300016, guid: 3f4d2118f6a772542a1635ef5bfa6982, type: 3}
+    couleur: {r: 0.5952091, g: 0.13820887, b: 0.13814919, a: 1}

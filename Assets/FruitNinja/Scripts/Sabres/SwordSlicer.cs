@@ -275,6 +275,8 @@ public class SwordSlicer : MonoBehaviour
         var rend = target.GetComponent<Renderer>();
         if (rend == null || rend.sharedMaterial == null) return null;
         var mat = rend.sharedMaterial;
+        if (mat.HasProperty("_Teinte")) return mat.GetColor("_Teinte");   // pomme d'or (shader OrReflet)
+        if (target.TryGetComponent(out MeshFilter mf) && CouleursJus.Trouver(mf.sharedMesh, out Color jus)) return jus;
         if (mat.HasProperty("_BaseColor")) return mat.GetColor("_BaseColor");
         if (mat.HasProperty("_Color")) return mat.color;
         return null;

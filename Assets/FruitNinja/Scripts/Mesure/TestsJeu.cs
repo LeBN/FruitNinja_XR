@@ -69,12 +69,18 @@ public class TestsJeu : MonoBehaviour
         yield return null;
 
         // 3. Bombe touchée par les deux sabres : une seule pénalité
+        // Score de départ assez haut pour distinguer une pénalité (-3) de deux (-6) : il ne descend pas sous 0
+        gm.AddScore(10);
+        var enVol = ReserveObjets.Prendre(pomme, devant + Vector3.right * 0.5f, Quaternion.identity);
+        var poolJus = ReserveObjets.Statistiques(EffetsJeu.Prefab(EffetsJeu.Type.Jus));
+        int jusAvantBombe = poolJus.Actifs;
         s0 = gm.Score;
         var b = ReserveObjets.Prendre(lanceur.bombPrefab, devant, Quaternion.identity);
         sabres[0].SliceObject(b, b.transform.position);
         sabres[1].SliceObject(b, b.transform.position);
         int attendu = Mathf.Max(0, s0 - sabres[0].bombPenalty);
         Verifier("Double sabre sur une bombe", gm.Score == attendu, $"score {s0} -> {gm.Score} (attendu {attendu}, une seule pénalité)");
+        Verifier("Bombe : les fruits en l'air éclatent", !enVol.activeSelf && poolJus.Actifs == jusAvantBombe + 1, $"fruit actif={enVol.activeSelf}, jus joués={poolJus.Actifs - jusAvantBombe}");
         yield return new WaitForSeconds(0.3f);
         Capturer("test_explosion.png", devant);
 
@@ -149,6 +155,17 @@ public class TestsJeu : MonoBehaviour
         foreach (var m in maillages) if (m == null) liberes++;
         Verifier("Maillages des morceaux libérés", liberes == maillages.Count, $"{liberes}/{maillages.Count} maillages détruits au retour à la réserve");
 
+        // 8 bis. La coupe suit le geste : vraie lame déplacée en ligne droite à travers le fruit
+        var lame = Instantiate(sabres[0].gameObject).GetComponent<SwordSlicer>();   // sans casque, les sabres de la scène sont inactifs
+        lame.transform.localScale = sabres[0].transform.lossyScale;
+        lame.gameObject.SetActive(true);
+        foreach (var (nomGeste, geste) in new[] { ("horizontal", Vector3.right), ("vertical", Vector3.down), ("diagonal", new Vector3(1, -1, 0).normalized), ("diagonal inverse", new Vector3(-1, -1, 0).normalized) })
+            foreach (var (nomLieu, lieu) in new[] { ("centre", 0f), ("bord A", 0.55f), ("bord B", -0.55f) })
+                yield return TesterGeste(lame, pomme, devant, nomGeste + ", " + nomLieu, geste, lieu, 5f);
+        yield return TesterGeste(lame, pomme, devant, "trop lent", Vector3.right, 0f, lame.vitesseMinCoupe * 0.6f);
+        Destroy(lame.gameObject);
+        MesurerCoupe();
+
         // 9. Plusieurs parties de suite : pas de croissance des réserves
         var totaux = new List<int>();
         for (int partie = 1; partie <= 3; partie++)
@@ -200,6 +217,93 @@ public class TestsJeu : MonoBehaviour
         EffetsJeu.Enregistrer(EffetsJeu.Type.Explosion, explosionAvant);
 
         Fin();
+    }
+
+    // Fait passer une vraie lame à travers un fruit. lieu : décalage perpendiculaire au geste, en fraction du rayon (0 = centre).
+    IEnumerator TesterGeste(SwordSlicer s, GameObject prefab, Vector3 centre, string nom, Vector3 geste, float lieu, float vitesse)
+    {
+        foreach (var m in FindObjectsByType<MorceauFruit>(FindObjectsSortMode.None)) ReserveObjets.Rendre(m.gameObject);
+        var fruit = ReserveObjets.Prendre(prefab, centre, Quaternion.Euler(20, 35, 10));
+        fruit.GetComponent<Rigidbody>().isKinematic = true;
+        fruit.GetComponent<ObjetLance>().dureeVie = 1.5f;
+        var bornes = fruit.GetComponent<Renderer>().bounds;
+        // Les morceaux gardent les coordonnées locales du fruit : cette matrice redonne le plan au moment du coup,
+        // avant que l'impulsion ne les écarte
+        Matrix4x4 auCoup = fruit.transform.localToWorldMatrix;
+        Vector3 normale = Vector3.Cross(Vector3.forward, geste);
+        float rayon = Mathf.Min(bornes.extents.x, bornes.extents.y);
+        Vector3 passage = bornes.center + normale * (rayon * lieu);
+
+        s.transform.rotation = Quaternion.FromToRotation(s.endSlicePoint.position - s.startSlicePoint.position, Vector3.forward) * s.transform.rotation;
+        Vector3 milieu = (s.startSlicePoint.position + s.endSlicePoint.position) / 2f - s.transform.position;
+        float course = rayon * 2f;
+        for (float d = -course; d <= course && fruit.activeSelf; d += vitesse * Time.deltaTime)
+        {
+            s.transform.position = passage - milieu + geste * d;
+            yield return null;
+        }
+        bool coupe = !fruit.activeSelf;
+        s.transform.position = Vector3.down * 20f;
+        if (vitesse < s.vitesseMinCoupe)
+        {
+            bool dureeEcoulee = coupe && fruit.GetComponent<ObjetLance>().EtatActuel == ObjetLance.Etat.Sorti;
+            Verifier($"Coupe : {nom}", !coupe || dureeEcoulee, $"{vitesse:0.0} m/s pour un minimum de {s.vitesseMinCoupe:0.0} : fruit {(coupe && !dureeEcoulee ? "coupé" : "intact")}");
+            if (fruit.activeSelf) ReserveObjets.Rendre(fruit);
+            yield break;
+        }
+        // Face de coupe = dernier sous-maillage des morceaux : angle et position réels du plan
+        var morceaux = FindObjectsByType<MorceauFruit>(FindObjectsSortMode.None);
+        float angle = 999f, distance = 999f;
+        if (morceaux.Length == 2)
+        {
+            var mf = morceaux[0].GetComponent<MeshFilter>();
+            var v = mf.sharedMesh.vertices;
+            var idx = mf.sharedMesh.GetIndices(mf.sharedMesh.subMeshCount - 1);
+            Vector3 n = Vector3.zero, moyenne = Vector3.zero;
+            foreach (int i in idx) moyenne += auCoup.MultiplyPoint3x4(v[i]) / idx.Length;
+            for (int i = 0; i + 2 < idx.Length; i += 3)
+            {
+                Vector3 p0 = auCoup.MultiplyPoint3x4(v[idx[i]]);
+                n += Vector3.Cross(auCoup.MultiplyPoint3x4(v[idx[i + 1]]) - p0, auCoup.MultiplyPoint3x4(v[idx[i + 2]]) - p0);
+            }
+            angle = Vector3.Angle(n, normale);
+            angle = Mathf.Min(angle, 180f - angle);
+            distance = Mathf.Abs(Vector3.Dot(moyenne - passage, normale));
+        }
+        Verifier($"Coupe : {nom}", morceaux.Length == 2 && angle < 10f && distance < rayon * 0.3f, $"{morceaux.Length} morceaux, écart d'angle {angle:0.0}°, écart de position {distance * 100f:0.0} cm (rayon {rayon * 100f:0} cm)");
+        foreach (var m in morceaux) { m.transform.SetPositionAndRotation(auCoup.GetPosition() + normale * (0.05f * Mathf.Sign(Vector3.Dot(auCoup.MultiplyPoint3x4(m.GetComponent<MeshFilter>().sharedMesh.bounds.center) - passage, normale))), auCoup.rotation); m.Corps.isKinematic = true; }
+        Capturer($"plan_{nom.Replace(", ", "_").Replace(' ', '_')}.png", centre);   // moitiés juste écartées, pour voir le plan
+        foreach (var m in morceaux) m.Corps.isKinematic = false;
+        yield return new WaitForSeconds(0.06f);
+        Capturer($"coupe_{nom.Replace(", ", "_").Replace(' ', '_')}.png", centre);
+    }
+
+    // Coût du calcul de coupe (EzySlice seul), par fruit : plan horizontal puis plans inclinés
+    void MesurerCoupe()
+    {
+        var mat = sabres[0].crossSectionMaterial;
+        foreach (var pf in lanceur.fruitPrefabs)
+        {
+            var o = Instantiate(pf, new Vector3(0, 50, 0), Quaternion.identity);
+            Vector3 c = o.GetComponent<Renderer>().bounds.center;
+            float Mesurer(Func<int, Vector3> normale, out float pire)
+            {
+                float somme = 0; pire = 0;
+                for (int i = 0; i < 24; i++)
+                {
+                    var t = System.Diagnostics.Stopwatch.StartNew();
+                    var h = EzySlice.SlicerExtensions.Slice(o, c, normale(i), mat);
+                    float ms = (float)t.Elapsed.TotalMilliseconds;
+                    if (i >= 4) { somme += ms; pire = Mathf.Max(pire, ms); }
+                    if (h != null) { Destroy(h.upperHull); Destroy(h.lowerHull); }
+                }
+                return somme / 20f;
+            }
+            float mh = Mesurer(_ => Vector3.up, out float ph), mi = Mesurer(i => Quaternion.Euler(0, 0, i * 15f) * Vector3.up, out float pi);
+            string l = $"[COUPE] {pf.name} : {o.GetComponent<MeshFilter>().sharedMesh.triangles.Length / 3} triangles, horizontale {mh:0.00} ms (pire {ph:0.00}), inclinée {mi:0.00} ms (pire {pi:0.00})";
+            rapport.AppendLine(l); Debug.Log(l);
+            Destroy(o);
+        }
     }
 
     void Capturer(string nom, Vector3 cible)

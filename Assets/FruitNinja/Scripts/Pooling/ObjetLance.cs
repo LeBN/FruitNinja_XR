@@ -23,6 +23,10 @@ public class ObjetLance : MonoBehaviour, IReinitialisable
     public Etat EtatActuel { get; private set; }
     public bool Resolu => EtatActuel != Etat.EnVol;
 
+    /// <summary>Numéro unique du lancer : une instance réutilisée en change à chaque sortie de réserve.</summary>
+    public int NumeroLancer { get; private set; }
+    static int compteurLancers;
+
     float minuteur;
     float altitudeDepart;
     bool gereParReserve;
@@ -31,6 +35,7 @@ public class ObjetLance : MonoBehaviour, IReinitialisable
     public void OnPrendre()
     {
         EtatActuel = Etat.EnVol;
+        NumeroLancer = ++compteurLancers;
         minuteur = dureeVie;
         altitudeDepart = transform.position.y;
         gereParReserve = true;

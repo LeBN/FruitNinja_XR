@@ -312,6 +312,10 @@ public class GameManager : MonoBehaviour
     /// </summary>
     public void ResetFruitsOnBomb()
     {
+        // Chaque fruit éclate avec son jus (sans point) avant de retourner à la réserve
+        foreach (var l in FindObjectsByType<ObjetLance>(FindObjectsSortMode.None))
+            if (l.type != ObjetLance.Type.Bombe && !l.Resolu && l.TryGetComponent(out ObjetPoole _))
+                EffetsJeu.Jouer(EffetsJeu.Type.Jus, l.transform.position, SwordSlicer.FruitColor(l.gameObject));
         ReserveObjets.RendreTous(EstFruitEnVol);
     }
 

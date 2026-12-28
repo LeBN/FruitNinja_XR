@@ -245,7 +245,8 @@ public class BancDeMesure : MonoBehaviour
             if (bombe)
             {
                 // Une bombe sur trois est coupée ; la décision est prise une seule fois par bombe
-                int id = go.GetInstanceID();
+                // Numéro du lancer, pas de l'instance : la réserve ressort les mêmes instances
+                int id = go.TryGetComponent(out ObjetLance ol) ? ol.NumeroLancer : go.GetInstanceID();
                 if (bombesEpargnees.Contains(id)) continue;
                 if ((bombesVues++ % 3) != 0) { bombesEpargnees.Add(id); continue; }
             }

@@ -11,6 +11,10 @@ public class FruitRotation : MonoBehaviour
     {
         rb = GetComponent<Rigidbody>();
 
+        // Fruit de la reserve : seul le lanceur donne la rotation. Start n'a lieu qu'une fois par instance,
+        // l'elan ajoute ici ne toucherait que le premier lancer.
+        if (GetComponent<ObjetPoole>() != null) return;
+
         // Si un Rigidbody existe, on lui applique une rotation aléatoire initiale
         if (rb != null)
         {

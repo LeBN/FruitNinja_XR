@@ -18,6 +18,8 @@ public class SwordSlicer : MonoBehaviour
     public LayerMask sliceableLayer;
     public Material crossSectionMaterial;
     public float cutForce = 2000f;
+    [Tooltip("Vitesse minimale de la lame au point de contact (m/s) : en dessous, rien n'est coupé.")]
+    public float vitesseMinCoupe = 1.5f;
 
     [Header("Effets (variante PCVR / variante Quest)")]
     [Tooltip("Explosion de bombe - version PCVR.")]
@@ -53,6 +55,11 @@ public class SwordSlicer : MonoBehaviour
     private readonly Dictionary<int, float> derniereCoupe = new Dictionary<int, float>(64);
     private float sliceCooldown = 0.15f; // 150 ms d'intervalle de securite
 
+    // Geste : position précédente de la lame, pour connaître sa direction de déplacement
+    private Vector3 debutPrecedent, finPrecedente;
+    private bool gesteConnu;
+    private Vector3 vitesseDebut, vitesseFin;
+
     private GameObject ExplosionFx => PlatformFx.Pick(explosionVFX, explosionVFXQuest);
     private GameObject JuiceFx => PlatformFx.Pick(fruitJuiceFXPrefab, fruitJuiceFXPrefabQuest);
 
@@ -75,6 +82,9 @@ public class SwordSlicer : MonoBehaviour
     {
         if (Physics.Linecast(startSlicePoint.position, endSlicePoint.position, out RaycastHit hit, sliceableLayer))
         {
+            // Lame trop lente : elle touche sans couper (et pourra couper le même objet si elle accélère)
+            if (VitesseAuContact(hit.point).magnitude < vitesseMinCoupe) return;
+
             GameObject target = hit.collider.gameObject;
             int id = target.GetInstanceID();
             if (!derniereCoupe.TryGetValue(id, out float t) || Time.time - t > sliceCooldown)
@@ -83,6 +93,44 @@ public class SwordSlicer : MonoBehaviour
                 SliceObject(target, hit.point);
             }
         }
+    }
+
+    // Vitesse de la lame, mesurée à chaque image : c'est le rythme auquel la pose de la manette change
+    void Update()
+    {
+        Vector3 debut = startSlicePoint.position, fin = endSlicePoint.position;
+        float dt = Time.deltaTime;
+        if (dt <= 0f) return;
+        vitesseDebut = gesteConnu ? (debut - debutPrecedent) / dt : Vector3.zero;
+        vitesseFin = gesteConnu ? (fin - finPrecedente) / dt : Vector3.zero;
+        debutPrecedent = debut;
+        finPrecedente = fin;
+        gesteConnu = true;
+    }
+
+    void OnDisable()
+    {
+        gesteConnu = false;
+        vitesseDebut = vitesseFin = Vector3.zero;
+    }
+
+    // Vitesse de la lame à l'endroit du contact (le bout va plus vite que la garde)
+    private Vector3 VitesseAuContact(Vector3 contact)
+    {
+        Vector3 debut = startSlicePoint.position, axe = endSlicePoint.position - debut;
+        float t = Mathf.Clamp01(Vector3.Dot(contact - debut, axe) / Mathf.Max(axe.sqrMagnitude, 1e-6f));
+        return Vector3.Lerp(vitesseDebut, vitesseFin, t);
+    }
+
+    /// <summary>
+    /// Normale du plan de coupe. Le plan passe par le point de contact et contient deux directions :
+    /// l'axe de la lame et son déplacement à cet endroit. Leur produit vectoriel est perpendiculaire aux deux.
+    /// </summary>
+    public static Vector3 NormaleDeCoupe(Vector3 axeLame, Vector3 deplacement)
+    {
+        Vector3 n = Vector3.Cross(axeLame.normalized, deplacement.normalized);
+        // Geste dans l'axe de la lame (estoc) ou nul : une infinité de plans conviennent, on coupe à l'horizontale
+        return n.sqrMagnitude > 0.01f ? n.normalized : Vector3.up;
     }
 
     public void SliceObject(GameObject target) => SliceObject(target, target != null ? target.transform.position : Vector3.zero);
@@ -160,7 +208,10 @@ public class SwordSlicer : MonoBehaviour
     // Ne détruit pas l'objet d'origine.
     private bool SliceIntoPieces(GameObject target, Vector3 contactPoint)
     {
-        SlicedHull hull = target.Slice(target.transform.position, Vector3.up, crossSectionMaterial);
+        Vector3 normale = NormaleDeCoupe(endSlicePoint.position - startSlicePoint.position, VitesseAuContact(contactPoint));
+        SlicedHull hull = target.Slice(contactPoint, normale, crossSectionMaterial);
+        // Collider plus large que le maillage : le plan peut passer à côté. Même angle, mais par le centre du fruit.
+        if (hull == null && target.TryGetComponent(out Renderer r)) hull = target.Slice(r.bounds.center, normale, crossSectionMaterial);
         if (hull == null) return false;
 
         Rigidbody originalRb = target.GetComponent<Rigidbody>();
@@ -219,7 +270,7 @@ public class SwordSlicer : MonoBehaviour
         piece.transform.localScale = original.lossyScale;
     }
 
-    private static Color? FruitColor(GameObject target)
+    public static Color? FruitColor(GameObject target)
     {
         var rend = target.GetComponent<Renderer>();
         if (rend == null || rend.sharedMaterial == null) return null;

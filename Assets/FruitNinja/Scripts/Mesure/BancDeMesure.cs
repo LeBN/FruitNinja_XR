@@ -70,6 +70,8 @@ public class BancDeMesure : MonoBehaviour
         if (!File.Exists(fichier) && !argument) return;
         var go = new GameObject("BancDeMesure");
         DontDestroyOnLoad(go);
+        // Console d'erreurs des builds Development : une fois ouverte, elle alloue à chaque image et fausse la mesure du GC
+        Debug.developerConsoleEnabled = false;
         var banc = go.AddComponent<BancDeMesure>();
         if (File.Exists(fichier))
         {

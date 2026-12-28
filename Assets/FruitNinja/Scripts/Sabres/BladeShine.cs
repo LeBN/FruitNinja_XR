@@ -33,6 +33,8 @@ public class BladeShine : MonoBehaviour
     /// <summary>Lance un balayage de la garde à la pointe en <paramref name="duration"/> secondes.</summary>
     public void Play(float duration)
     {
+        // Manette éteinte : son sabre est désactivé, il n'y a pas de lame à animer (et Unity refuse la coroutine)
+        if (!isActiveAndEnabled) return;
         if (routine != null) StopCoroutine(routine);
         routine = StartCoroutine(Sweep(Mathf.Max(0.05f, duration)));
     }

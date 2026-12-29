@@ -10,8 +10,7 @@ float4 _PelliculeNoir;      // couleur du noir (racine carrée du linéaire) ; w
 float4 _PelliculeBlanc;     // couleur du blanc (idem) ; w : glissement des verts vers le bleu
 float4 _PelliculeGrain;     // force du grain, taille d'un motif, décalage de l'image en cours
 float4 _PelliculeBords;     // force de l'assombrissement des bords
-TEXTURE2D(_PelliculeTexture);
-SAMPLER(sampler_PelliculeTexture);
+TEXTURE2D(_PelliculeTexture);      // grain ; lu avec l'échantillonneur partagé d'URP
 
 float3 Pellicule(float3 c, float3 regard)
 {
@@ -24,7 +23,7 @@ float3 Pellicule(float3 c, float3 regard)
 
     float3 v = mul((float3x3)UNITY_MATRIX_V, regard);
     float2 e = v.xy / max(-v.z, 0.05);
-    float g = SAMPLE_TEXTURE2D(_PelliculeTexture, sampler_PelliculeTexture, e / _PelliculeGrain.y + _PelliculeGrain.zw).r - 0.5;
+    float g = SAMPLE_TEXTURE2D(_PelliculeTexture, sampler_LinearRepeat, e / _PelliculeGrain.y + _PelliculeGrain.zw).r - 0.5;
     s += g * _PelliculeGrain.x * float3(0.9, 0.8, 1.3) * (0.35 + s * (1 - s) * 2.6);       // la couche bleue d'une pellicule est la plus granuleuse
     s *= 1 - _PelliculeBords.x * smoothstep(0.35, 1.5, length(e));
     return s * s;

@@ -13,10 +13,10 @@ float4 _BrumeFumee;         // densité, hauteur (m), altitude du sol (m) ; w : 
 float4 _BrumeCiel;          // lumière du ciel
 float4 _BrumeLuneDir;
 float4 _BrumeAureole;       // halo de pellicule autour de la lune ; w : finesse
+// Lues avec sampler_LinearRepeat, partagé par URP : un matériau est limité à 16 échantillonneurs et les rochers
+// de ToonScapes en utilisent déjà 14.
 TEXTURE3D(_BrumeVolume);
-SAMPLER(sampler_BrumeVolume);
 TEXTURE2D(_BrumeNuages);    // R, G : ondulation ; B : dessin de la fumée au sol
-SAMPLER(sampler_BrumeNuages);
 
 float4 LireBrume(float3 dir, float dist)
 {
@@ -24,13 +24,14 @@ float4 LireBrume(float3 dir, float dist)
     // différemment, la brume a donc du relief devant les objets.
     float3 q = _WorldSpaceCameraPos + dir * min(dist * 0.8, 25) - _BrumeCentre.xyz;
     float pente = q.y / max(length(q.xz), 1e-3), v = pente / (abs(pente) + _BrumeLecture.z);
-    float3 uvw = float3(atan2(q.z, q.x) * INV_TWO_PI, 0.5 + 0.5 * v,
-                        log2(max(dist * _BrumeCentre.w, 1)) * _BrumeLecture.x + _BrumeLecture.y);
+    // Hauteur et distance s'arrêtent à la dernière case de la texture ; seul le tour d'horizon se répète
+    float3 uvw = float3(atan2(q.z, q.x) * INV_TWO_PI, 0.5 + 0.5 * clamp(v, -0.99, 0.99),
+                        min(log2(max(dist * _BrumeCentre.w, 1)) * _BrumeLecture.x + _BrumeLecture.y, 1 - _BrumeLecture.y));
     // Souffle : la brume ondule lentement (de moins en moins quand on lève ou baisse les yeux)
-    float2 s = SAMPLE_TEXTURE2D_LOD(_BrumeNuages, sampler_BrumeNuages, float2(uvw.x * 5 + _Time.y * 0.004, uvw.y * 1.5 - _Time.y * 0.003), 0).rg - 0.5;
+    float2 s = SAMPLE_TEXTURE2D_LOD(_BrumeNuages, sampler_LinearRepeat, float2(uvw.x * 5 + _Time.y * 0.004, uvw.y * 1.5 - _Time.y * 0.003), 0).rg - 0.5;
     v = 1 - abs(v);
     uvw.xy += s * float2(0.010, 0.030 * v * v) * _BrumeActive.w;
-    return SAMPLE_TEXTURE3D_LOD(_BrumeVolume, sampler_BrumeVolume, uvw, 0);
+    return SAMPLE_TEXTURE3D_LOD(_BrumeVolume, sampler_LinearRepeat, uvw, 0);
 }
 
 /// Fumée au ras du sol, lue à sa propre hauteur : elle flotte au-dessus de l'herbe et s'arrête sur les troncs
@@ -41,8 +42,8 @@ float3 AjouterFumee(float3 couleur, float3 dir, float dist)
     if (dir.y >= 0 || dedans <= 0) return couleur;
     float2 p = _WorldSpaceCameraPos.xz + dir.xz * clamp(versPlan / dir.y, 0, dist), d = _Time.y * float2(-0.16, 0.11);
     // Deux dessins de fumée qui glissent l'un sur l'autre : le motif change sans cesse
-    float f1 = SAMPLE_TEXTURE2D_LOD(_BrumeNuages, sampler_BrumeNuages, (p + d) / 7.3, 0).b;
-    float f2 = SAMPLE_TEXTURE2D_LOD(_BrumeNuages, sampler_BrumeNuages, (p.yx - d * 0.7) / 4.9 + f1 * 0.10, 0).b;
+    float f1 = SAMPLE_TEXTURE2D_LOD(_BrumeNuages, sampler_LinearRepeat, (p + d) / 7.3, 0).b;
+    float f2 = SAMPLE_TEXTURE2D_LOD(_BrumeNuages, sampler_LinearRepeat, (p.yx - d * 0.7) / 4.9 + f1 * 0.10, 0).b;
     float volutes = smoothstep(0.55, 2.0, f1 + f2) * dedans;
     float a = 1 - exp(-_BrumeFumee.x * _BrumeFumee.y * volutes / max(-dir.y, 0.2));
     return lerp(couleur, _BrumeCiel.rgb * (0.6 + 0.5 * volutes), a);

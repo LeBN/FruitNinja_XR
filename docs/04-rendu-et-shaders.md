@@ -80,6 +80,10 @@ La brume est **fixe dans le monde** : si tu marches, tu t'en approches, elle ne 
 
 > [!NOTE]
 > **Coût.** Par pixel du décor : une lecture 2D (l'ondulation) et une lecture 3D (la brume), plus deux lectures 2D près du sol. Aucune transparence, aucune passe plein écran : c'est ce qui coûterait cher sur la puce du Quest.
+>
+> **Mesuré sur PC** (RTX 3080, 1920×1080, même partie automatique avec l'exe du 28 décembre puis avec celui du 29) : tous les ajouts d'image, brume et effet pellicule compris, coûtent **0,38 ms par image** dans les deux décors. La carte change d'horloge selon le travail demandé : les temps sont donc ramenés à la même fréquence, 1 900 MHz.
+>
+> **Pas encore mesuré sur Quest.** Le 28 décembre, avant ces ajouts, sa puce graphique était déjà occupée à environ 80 % (9,7 ms par image au niveau 3).
 
 ### Les réglages, et lesquels demandent un recalcul
 

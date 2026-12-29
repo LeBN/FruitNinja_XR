@@ -41,7 +41,7 @@ Extras : fumée des canons et sons 3D passés par la même réserve ; anti-rép�
 2. **Plateforme à l'exécution** : `Application.platform == Android` → `Quest`, sinon `PCVR` (`ChargeurEffets`). Chargement **asynchrone** (`LoadAssetAsync`), utilisation seulement après `Succeeded` (~2,6 s dans l'éditeur au premier chargement).
 3. Les prefabs chargés **alimentent les pools** (6 jus, 2 explosions préparés).
 4. **Libération** : en quittant la scène, les clones (actifs et rangés) sont détruits, puis les handles libérés **après** la fermeture de la scène (`sceneUnloaded`, `LiberationAddressables`) : aucun clone ne survit à sa ressource.
-5. **Builds** : `ConstructionBuilds` n'inclut que les groupes de la plateforme et génère le contenu avant chaque build. Contenu vérifié dans les journaux de build : Quest → `fx_quest` (225 Ko) + `sabre_quest` (1,3 Mo) ; Windows → `fx_pcvr` (407 Ko) + `sabre_pcvr` (5,1 Mo). **Échec du chargement** (adresse absente) testé : message « ÉCHEC… », le jeu continue sans effet, score correct ✅. Build Windows testé (banc complet) ; APK Quest testé avec le banc complet dans le casque.
+5. **Builds** : `ConstructionBuilds` n'inclut que les groupes de la plateforme et génère le contenu avant chaque build. Contenu vérifié dans les journaux de build : Quest → `fx_quest` (225 Ko) + `sabre_quest` (1,3 Mo) ; Windows → `fx_pcvr` (407 Ko) + `sabre_pcvr` (5,1 Mo). **Échec du chargement** (adresse absente) testé : message « ÉCHEC… », le jeu continue sans effet, score correct ✅. Build Windows testé (banc complet), avec dans le journal du jeu « effets PCVR : FX_Fruit_Jus_PCVR + FX_Bombe_Explosion_PCVR, chargés en 145 ms » et « Sabre_Visuel_PCVR sur 2 sabre(s) » ; APK Quest testé avec le banc complet dans le casque.
 
 ## Task 4 — Un autre prefab adapté aux plateformes : le sabre ✅ (⏳ apparence dans le casque)
 
@@ -116,7 +116,7 @@ Extras : fumée des canons et sons 3D passés par la même réserve ; anti-rép�
 - **Ce qu'il ne change pas ici** : la fluidité moyenne (les deux versions tiennent déjà 72 et 90 i/s) et le nombre de passages du GC. 98 % des allocations viennent des coupes (environ 120 Ko par coupe, les maillages calculés par EzySlice), que le pooling ne touche pas.
 - **Compromis** : 12 à 15 Mo de plus sur Quest en fin de partie (environ 1 %). Les objets rangés n'y sont pour rien : au menu, réserves vides, il reste 20 Mo de mémoire native en plus. Hypothèse : le système Addressables lui-même.
 - **Rien ne s'accumule** : à chaque retour au menu, exactement le même nombre d'objets et de maillages.
-- **À améliorer, 1** : une image de 430 ms à la fin de la première partie sur Quest, dans les deux versions, absente ensuite. Dans le journal du casque, 402 à 416 ms passent entre le retour du fruit START et l'affichage du classement (16 à 24 ms aux parties suivantes). C'est l'endroit où `Classement.Ajouter` demande la date : sur Android, le premier `DateTime.Now` coûte 200 à 500 ms ([ticket Unity](https://issuetracker.unity3d.com/issues/il2cpp-android-calling-datetime-dot-now-for-the-first-time-when-using-il2cpp-is-cpu-intensive-takes-from-200-to-500-ms)). À faire au lancement du jeu, puis à remesurer pour confirmer.
+- **À améliorer, 1** : une image de 430 ms à la fin de la première partie sur Quest, dans les deux versions, absente ensuite. Dans le journal du casque, 402 à 416 ms passent entre le retour du fruit START et l'affichage du classement (16 à 24 ms aux parties suivantes). C'est l'endroit où `Classement.Ajouter` demande la date : sur Android, le premier `DateTime.Now` coûte 200 à 500 ms ([ticket Unity](https://issuetracker.unity3d.com/issues/il2cpp-android-calling-datetime-dot-now-for-the-first-time-when-using-il2cpp-is-cpu-intensive-takes-from-200-to-500-ms)). Ce premier appel se fait maintenant au lancement du jeu (`Classement.PreparerDate`) ; à remesurer sur le Quest pour confirmer.
 - **À améliorer, 2** : un stock initial pour les sons et la fumée.
 - **Non expliqué** : une image isolée de 116 ms en Part 2 sur Quest, pendant une coupe, sans GC ni création.
 - **Première partie sur PC** : une image longue (40 et 52 ms) dans les deux versions, absente ensuite.
@@ -127,7 +127,7 @@ Extras : fumée des canons et sons 3D passés par la même réserve ; anti-rép�
 
 ### Tests séquentiels et visuels
 
-62 vérifications automatiques, **0 échec** (découpe selon le geste, couleur du jus, double comptage, réutilisation, remise à zéro, durée de vie, effets en rafale, teinte, maillages libérés, 3 parties, échec Addressables).
+74 vérifications automatiques, **0 échec** (découpe selon le geste, coup donné près de la main, couleur du jus, double comptage, réutilisation, remise à zéro, durée de vie, effets en rafale, teinte, maillages libérés, 3 parties, échec Addressables).
 
 ![Vérifications visuelles](../images/part2/tests_visuels.png)
 

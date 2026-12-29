@@ -62,6 +62,22 @@ public static class Classement
         Change?.Invoke();
     }
 
+    /// <summary>
+    /// Met de côté le classement et le record avant des parties automatiques (tests, mesures).
+    /// La fonction renvoyée les remet comme avant : ces parties n'y laissent aucun score.
+    /// </summary>
+    public static Action MettreDeCote()
+    {
+        string scores = PlayerPrefs.GetString(Cle, "");
+        int record = PlayerPrefs.GetInt("HighScore", 0);
+        return () =>
+        {
+            PlayerPrefs.SetString(Cle, scores);
+            PlayerPrefs.SetInt("HighScore", record);
+            PlayerPrefs.Save();
+        };
+    }
+
     // Le premier DateTime.Now lit le fuseau horaire : 200 à 500 ms sur Android, une seule fois.
     // Fait au lancement, il ne fige plus l'image quand le premier score est enregistré.
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]

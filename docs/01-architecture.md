@@ -171,6 +171,7 @@ Les scripts sont dans `Assets/FruitNinja/Scripts/`, rangés par domaine : `Jeu`,
 | `RetourMenu` | bouton Retour de la scène de debug |
 | `RotationJoueur`, `ReglageRotation` | rotation instantanée ou continue, appliquée aux manettes |
 | `DepartJoueur` | place la tête du joueur au point de départ, face aux menus, et à chaque recentrage |
+| `CadencePhysique` | cale la physique sur la fréquence du casque : un calcul par image |
 | `LimiteZone` | garde le joueur dans un cercle de 7 m autour de son point de départ |
 
 ---

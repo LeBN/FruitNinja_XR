@@ -35,6 +35,7 @@ public class BancDeMesure : MonoBehaviour
         public int maillages, objets, appels, lots, setpass, triangles, sommets;
         public int lancesActifs, lancesInactifs, lancesCrees, lancesDetruits, lancesReutilises;
         public int fxActifs, fxInactifs, fxCrees, fxDetruits, fxReutilises;
+        public int pasPhysique;
     }
 
     const int MaxImages = 60000;
@@ -99,8 +100,11 @@ public class BancDeMesure : MonoBehaviour
         }
     }
 
+    Action remettreScores;
+
     void Start()
     {
+        remettreScores = Classement.MettreDeCote();
         var args = Environment.GetCommandLineArgs();
         for (int i = 0; i < args.Length - 1; i++)
             if (args[i] == "-bancEtiquette") etiquette = args[i + 1];
@@ -280,8 +284,13 @@ public class BancDeMesure : MonoBehaviour
     static int Val(ProfilerRecorder r) => r.Valid ? (int)r.LastValue : -1;
     static float Ms(ProfilerRecorder r) => r.Valid ? r.LastValue / 1e6f : -1f;
 
+    int pas;                                            // calculs de physique faits depuis l'image d'avant
+    void FixedUpdate() => pas++;
+
     void LateUpdate()
     {
+        int pasPhysique = pas;
+        pas = 0;
         if (!Actif || nb >= MaxImages) return;
         FrameTimingManager.CaptureFrameTimings();
         bool ft = FrameTimingManager.GetLatestTimings(1, timings) > 0;
@@ -307,6 +316,7 @@ public class BancDeMesure : MonoBehaviour
         im.fxActifs = Statistiques.Actifs[1]; im.fxInactifs = Statistiques.Inactifs(Statistiques.Categorie.Effet);
         im.fxCrees = Statistiques.Creations[1]; im.fxDetruits = Statistiques.Destructions[1];
         im.fxReutilises = Statistiques.Reutilisations(Statistiques.Categorie.Effet);
+        im.pasPhysique = pasPhysique;
     }
 
     void Ecrire()
@@ -315,7 +325,7 @@ public class BancDeMesure : MonoBehaviour
         string date = DateTime.Now.ToString("yyyyMMdd_HHmmss");
         string baseNom = Path.Combine(Application.persistentDataPath, $"banc_{etiquette}_{Plateforme}_{date}");
         var sb = new StringBuilder(nb * 220);
-        sb.AppendLine("t;phase;partie;dt_ms;cpu_ms;cpu_rendu_ms;gpu_ms;attente_present_ms;scripts_ms;gc_collect_ms;instantiate_ms;physique_ms;gc_alloc_octets;gc_alloc_nombre;gc_collectes;mem_totale_mo;mem_gc_mo;mem_gc_reservee_mo;mem_gfx_mo;mem_textures_mo;mem_maillages_mo;maillages;objets;draw_calls;batches;setpass;triangles;sommets;lances_actifs;lances_inactifs;lances_crees;lances_detruits;lances_reutilises;fx_actifs;fx_inactifs;fx_crees;fx_detruits;fx_reutilises");
+        sb.AppendLine("t;phase;partie;dt_ms;cpu_ms;cpu_rendu_ms;gpu_ms;attente_present_ms;scripts_ms;gc_collect_ms;instantiate_ms;physique_ms;gc_alloc_octets;gc_alloc_nombre;gc_collectes;mem_totale_mo;mem_gc_mo;mem_gc_reservee_mo;mem_gfx_mo;mem_textures_mo;mem_maillages_mo;maillages;objets;draw_calls;batches;setpass;triangles;sommets;lances_actifs;lances_inactifs;lances_crees;lances_detruits;lances_reutilises;fx_actifs;fx_inactifs;fx_crees;fx_detruits;fx_reutilises;pas_physique");
         int partie = 0;
         for (int i = 0; i < nb; i++)
         {
@@ -330,7 +340,7 @@ public class BancDeMesure : MonoBehaviour
               .Append(m.maillages).Append(';').Append(m.objets).Append(';').Append(m.appels).Append(';').Append(m.lots).Append(';').Append(m.setpass).Append(';')
               .Append(m.triangles).Append(';').Append(m.sommets).Append(';')
               .Append(m.lancesActifs).Append(';').Append(m.lancesInactifs).Append(';').Append(m.lancesCrees).Append(';').Append(m.lancesDetruits).Append(';').Append(m.lancesReutilises).Append(';')
-              .Append(m.fxActifs).Append(';').Append(m.fxInactifs).Append(';').Append(m.fxCrees).Append(';').Append(m.fxDetruits).Append(';').Append(m.fxReutilises).AppendLine();
+              .Append(m.fxActifs).Append(';').Append(m.fxInactifs).Append(';').Append(m.fxCrees).Append(';').Append(m.fxDetruits).Append(';').Append(m.fxReutilises).Append(';').Append(m.pasPhysique).AppendLine();
         }
         File.WriteAllText(baseNom + ".csv", sb.ToString());
 
@@ -355,6 +365,7 @@ public class BancDeMesure : MonoBehaviour
 
     void OnDestroy()
     {
+        remettreScores?.Invoke();
         rScripts.Dispose(); rGcTemps.Dispose(); rInst.Dispose(); rPhys.Dispose(); rTot.Dispose(); rGc.Dispose(); rGcRes.Dispose(); rGfx.Dispose(); rTex.Dispose(); rMesh.Dispose(); rMeshNb.Dispose(); rObj.Dispose();
         rAlloc.Dispose(); rAllocNb.Dispose(); rDraw.Dispose(); rBatch.Dispose(); rSetPass.Dispose(); rTri.Dispose(); rVert.Dispose();
     }

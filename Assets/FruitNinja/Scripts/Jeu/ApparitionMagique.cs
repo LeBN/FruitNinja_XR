@@ -2,9 +2,8 @@ using System.Collections;
 using UnityEngine;
 
 /// <summary>
-/// Apparition « éclair magique » du fruit START : trois anneaux de lumière se resserrent sur le
-/// fruit en tournant (montée du son), puis éclair, gerbe d'étincelles et « pop » élastique du
-/// fruit (impact du son), avec une petite vibration des manettes.
+/// Apparition du fruit START : le son monte, puis un halo blanc qui s'éteint, une gerbe
+/// d'étincelles et le « pop » élastique du fruit, avec une petite vibration des manettes.
 /// Le fruit ne peut pas être coupé avant la fin de l'apparition.
 /// </summary>
 public class ApparitionMagique : MonoBehaviour
@@ -12,20 +11,15 @@ public class ApparitionMagique : MonoBehaviour
     [Header("Son (3D, au point d'apparition)")]
     public AudioClip son;
     [Range(0f, 1f)] public float volume = 0.9f;
+    [Tooltip("Attente avant que le fruit apparaisse : la montée du son dure aussi longtemps (s).")]
+    public float attente = 0.65f;
 
     [Header("Visuel")]
-    public Material materiauAnneau;
     public Material materiauEclat;
     public Material materiauEtincelle;
-    [Tooltip("Teinte des anneaux et étincelles (l'intensité lumineuse, pour le bloom, vient des matériaux).")]
+    [Tooltip("Teinte des étincelles (l'intensité lumineuse, pour le bloom, vient du matériau).")]
     public Color couleur = new Color(0.25f, 0.85f, 1f, 1f);
-    [Tooltip("Intensité de l'éclair (HDR, déclenche le bloom).")]
-    public float intensiteEclat = 4f;
-    [Tooltip("Durée de la convergence des anneaux, synchronisée avec l'impact du son (s).")]
-    public float dureeConvergence = 0.65f;
-    public float rayonDepart = 1.1f;
 
-    private const int Points = 48;
     private Vector3 echelle;
     private Collider[] colliders;
     private Transform racineFx;
@@ -48,46 +42,9 @@ public class ApparitionMagique : MonoBehaviour
         racineFx = new GameObject("FX_Apparition_Start").transform;
         racineFx.position = centre;
 
-        var anneaux = new LineRenderer[3];
-        var inclinaisons = new[] { Quaternion.Euler(90, 0, 0), Quaternion.Euler(30, 0, 60), Quaternion.Euler(-30, 0, -60) };
-        for (int i = 0; i < anneaux.Length; i++)
-        {
-            var lr = new GameObject("Anneau_" + i).AddComponent<LineRenderer>();
-            lr.transform.SetParent(racineFx, false);
-            lr.useWorldSpace = false;
-            lr.loop = true;
-            lr.positionCount = Points;
-            lr.sharedMaterial = materiauAnneau;
-            lr.textureMode = LineTextureMode.Stretch;
-            lr.alignment = LineAlignment.View;
-            lr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            lr.receiveShadows = false;
-            anneaux[i] = lr;
-        }
+        yield return new WaitForSeconds(attente);
 
-        for (float t = 0f; t < 1f; t += Time.deltaTime / dureeConvergence)
-        {
-            float e = t * t * (3f - 2f * t);                                  // accélération douce
-            float rayon = Mathf.Lerp(rayonDepart, 0.12f, e);
-            float largeur = Mathf.Lerp(0.012f, 0.045f, e);
-            Color c = new Color(couleur.r, couleur.g, couleur.b, Mathf.Lerp(0.2f, 1f, t * t));
-            for (int i = 0; i < anneaux.Length; i++)
-            {
-                var lr = anneaux[i];
-                lr.transform.localRotation = inclinaisons[i] * Quaternion.Euler(0, 0, (i % 2 == 0 ? 1 : -1) * 540f * e + i * 40f);
-                for (int p = 0; p < Points; p++)
-                {
-                    float a = p * Mathf.PI * 2f / Points;
-                    lr.SetPosition(p, new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0f) * rayon);
-                }
-                lr.widthMultiplier = largeur;
-                lr.startColor = lr.endColor = c;
-            }
-            yield return null;
-        }
-        foreach (var lr in anneaux) Destroy(lr.gameObject);
-
-        // Impact : éclair, étincelles, pop du fruit, vibration
+        // Impact : halo, étincelles, pop du fruit, vibration
         StartCoroutine(Eclat(centre));
         Etincelles(centre);
         Vibrations.Envoyer(0.45f, 0.12f);
@@ -114,14 +71,13 @@ public class ApparitionMagique : MonoBehaviour
         r.sharedMaterial = materiauEclat;
         r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         var bloc = new MaterialPropertyBlock();
+        Color plein = materiauEclat.GetColor("_Tint");
         var cam = Camera.main;
         for (float t = 0f; t < 1f; t += Time.deltaTime / 0.3f)
         {
             if (cam != null) q.transform.rotation = Quaternion.LookRotation(q.transform.position - cam.transform.position);
             q.transform.localScale = Vector3.one * Mathf.Lerp(0.3f, 1.8f, Mathf.Sqrt(t));
-            var ce = couleur * intensiteEclat * (1f - t);
-            ce.a = 1f - t;
-            bloc.SetColor("_BaseColor", ce);
+            bloc.SetColor("_Tint", plein * (1f - t));                     // s'éteint pendant qu'il grandit
             r.SetPropertyBlock(bloc);
             yield return null;
         }

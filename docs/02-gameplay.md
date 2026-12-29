@@ -61,13 +61,13 @@ En plus de ces réglages, chaque objet lancé a **10 % de chances** d'être une 
 
 ## Le départ : fruit START, « Prêt ? » et reflet des lames
 
-Après le choix de la difficulté, un fruit **START** apparaît à ta droite, avec une **apparition « éclair magique »** (`ApparitionMagique`) :
+Après le choix de la difficulté, un fruit **START** apparaît à ta droite (`ApparitionMagique`) :
 
-1. trois anneaux de lumière cyan, inclinés différemment, se resserrent sur le point d'apparition en tournant (0,65 s), pendant qu'un « whoosh » monte ;
-2. à l'impact : éclair, gerbe d'étincelles (moitié moins sur Quest), « pop » élastique du fruit, carillon et petite vibration ;
+1. un « whoosh » monte pendant 0,65 s, sans rien à l'image ;
+2. à l'impact du son : un halo blanc qui grandit et s'éteint en 0,3 s, une gerbe d'étincelles (moitié moins sur Quest), le « pop » élastique du fruit, un carillon et une petite vibration ;
 3. le fruit ne peut être coupé qu'une fois apparu.
 
-Le son est synthétisé pour l'occasion et calé sur l'animation. L'intensité lumineuse des anneaux et de l'éclair vient de leurs **matériaux** (couleurs HDR) et non des couleurs de sommets, limitées entre 0 et 1 : c'est ce qui permet au bloom de les faire briller.
+Le son est synthétisé pour l'occasion et calé sur l'animation. L'intensité lumineuse du halo et des étincelles vient de leurs **matériaux** (couleurs HDR) et non des couleurs de sommets, limitées entre 0 et 1 : c'est ce qui permet au bloom de les faire briller.
 
 Le couper appelle `GameManager.StartGame()`, qui lance une petite séquence :
 
@@ -243,3 +243,13 @@ Tout se règle dans `Resources/ReglagesSabre`, sans toucher au code.
 ## Point de départ
 
 `DepartJoueur` place la **tête** du joueur au point de départ, face aux menus, dès que le casque est suivi et à chaque recentrage. Avant, la position dépendait du centre de la zone de jeu de la pièce.
+
+Le bouton A ne fait plus sauter le joueur : il sert seulement à faire revenir le fruit START.
+
+---
+
+## Des fruits fluides : un calcul de physique par image
+
+Unity calcule la physique 50 fois par seconde, alors que le Quest affiche 72 images : un fruit en vol restait immobile sur environ 3 images sur 10, puis rattrapait son retard. `CadencePhysique` (sur le joueur) demande au casque sa fréquence et fait un calcul par image.
+
+Les images n'ont pas toutes exactement la même durée : le script garde le calcul au milieu de l'image, en changeant un peu son pas de temps. En simulation, avec les durées d'images relevées sur le Quest, les images sans mouvement passent de 31 % à 0,1 % ou moins, pour environ 0,14 ms de plus par image. À confirmer dans le casque : la colonne `pas_physique` du banc de mesure donne le nombre de calculs de chaque image.

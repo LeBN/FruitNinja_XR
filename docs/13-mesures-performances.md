@@ -73,6 +73,8 @@ Le banc n'alloue aucune mémoire pendant les parties : ses mesures vont dans des
 ## Limites
 
 - **Console des builds Development** : elle s'ouvre à la première erreur et alloue à chaque image. Le banc la coupe (`Debug.developerConsoleEnabled = false`), sinon elle fausse les allocations et le GC.
+- **Physique** : `pas_physique` est le nombre de calculs de physique faits pendant l'image. 0 : les fruits en vol n'ont pas bougé sur cette image.
+- **Classement** : le banc et les tests automatiques remettent le classement et le record du joueur comme avant, une fois finis.
 - **Draw calls** : le banc ne les mesure pas (colonne à −1, sur Quest comme sur PC). Ceux de l'analyse GTX 1060 viennent d'`AnalyseRendu`, dans l'éditeur.
 - **Sur Quest**, Unity ne fournit pas non plus le temps GPU : il vient d'OVR Metrics Tool.
 - **Sur PC**, le banc tourne **sans casque** (aucune session Link possible sans quelqu'un pour l'accepter) : les temps GPU ne sont pas ceux de la VR stéréo, mais la comparaison CPU / mémoire entre Part 1 et Part 2 reste valable.

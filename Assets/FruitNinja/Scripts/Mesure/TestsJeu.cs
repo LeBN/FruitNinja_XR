@@ -5,7 +5,10 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.SceneManagement;
+using UnityEngine.XR.Interaction.Toolkit.Inputs.Simulation;
 
 /// <summary>
 /// Tests automatiques de la Part 2, exécutés dans la scène de jeu (lancés par le menu
@@ -27,6 +30,10 @@ public class TestsJeu : MonoBehaviour
     FruitSpawnerManager lanceur;
     Camera cam;
 
+    Action remettreScores;
+
+    void Awake() => remettreScores = Classement.MettreDeCote();
+    void OnDestroy() => remettreScores();   // Play arrêté avant la fin
     void Start() => StartCoroutine(Executer());
 
     void Verifier(string nom, bool ok, string detail)
@@ -196,6 +203,9 @@ public class TestsJeu : MonoBehaviour
         yield return TesterContacts(lame, pomme, devant);
         Destroy(lame.gameObject);
         TesterDepart();
+        yield return TesterCadence(pomme, devant);
+        yield return TesterApparition(devant);
+        yield return TesterBoutonA();
         MesurerCoupe();
 
         // 9. Plusieurs parties de suite : pas de croissance des réserves
@@ -628,6 +638,81 @@ public class TestsJeu : MonoBehaviour
         tete.localRotation = lr0;
     }
 
+    // Un fruit lancé avance à chaque image, même si les images du casque n'ont pas toutes la même durée
+    IEnumerator TesterCadence(GameObject modele, Vector3 centre)
+    {
+        float avant = Time.fixedDeltaTime;
+        var cadence = FindFirstObjectByType<CadencePhysique>();
+        cadence.imagesParSeconde = 72f;                       // pas de casque pendant les tests
+        for (int i = 0; i < 5; i++) yield return null;
+        // Pire départ possible : le calcul tombe juste à la limite entre deux images
+        Time.captureDeltaTime = Mathf.Max(0.001f, 1.02f / 72f - (Time.time - Time.fixedTime));
+        yield return null;
+        var hasard = new System.Random(1);
+        void ProchaineImage() => Time.captureDeltaTime = 1f / 72f + ((float)hasard.NextDouble() - 0.5f) * 0.003f;   // à 1,5 ms près, comme mesuré sur le Quest
+        for (int i = 0; i < 100; i++) { ProchaineImage(); yield return null; }
+
+        var fruit = ReserveObjets.Prendre(modele, centre, Quaternion.identity);
+        fruit.GetComponent<Rigidbody>().linearVelocity = new Vector3(0.5f, 6f, 0f);
+        int images = 0, figees = 0;
+        for (; images < 90; images++)
+        {
+            Vector3 place = fruit.transform.position;
+            ProchaineImage();
+            yield return null;
+            if (fruit.transform.position == place) figees++;
+        }
+        Verifier("Fruit lancé : il avance à chaque image", figees == 0, $"{figees} image(s) sur {images} sans mouvement, {1f / Time.fixedDeltaTime:0} calculs de physique par seconde");
+        ReserveObjets.Rendre(fruit);
+        cadence.imagesParSeconde = 0f;
+        Time.fixedDeltaTime = avant;
+        Time.captureDeltaTime = 1f / 72f;
+    }
+
+    // Entrée du fruit START : un halo qui s'éteint, au lieu d'un éclair qui disparaît d'un coup, et pas d'anneaux
+    IEnumerator TesterApparition(Vector3 centre)
+    {
+        var start = Instantiate(gm.startFruitPrefab, centre, Quaternion.identity);
+        var bloc = new MaterialPropertyBlock();
+        int anneaux = 0;
+        float premier = -1f, dernier = -1f;                   // force du halo sur sa première et sa dernière image
+        for (float t = 0f; t < 1.5f; t += Time.deltaTime)
+        {
+            anneaux = Mathf.Max(anneaux, FindObjectsByType<LineRenderer>(FindObjectsSortMode.None).Count(l => l.transform.parent != null && l.transform.parent.name == "FX_Apparition_Start"));
+            var halo = GameObject.Find("FX_Apparition_Start/Eclat");
+            if (halo != null)
+            {
+                halo.GetComponent<Renderer>().GetPropertyBlock(bloc);
+                dernier = bloc.HasColor("_Tint") ? bloc.GetColor("_Tint").maxColorComponent : 1f;   // rien d'écrit : le blanc du matériau
+                if (premier < 0f) premier = dernier;
+            }
+            yield return null;
+        }
+        Verifier("START : un halo qui s'éteint, sans anneaux", anneaux == 0 && premier > 0.5f && dernier < 0.1f, $"{anneaux} anneau(x), halo de {premier:0.00} à {dernier:0.00}");
+        Destroy(start);
+    }
+
+    // Le bouton A de la manette droite remet START : il ne doit pas faire sauter le joueur
+    IEnumerator TesterBoutonA()
+    {
+        Transform joueur = FindFirstObjectByType<DepartJoueur>().transform;
+        var manette = InputSystem.AddDevice<XRSimulatedController>();
+        InputSystem.SetDeviceUsage(manette, UnityEngine.InputSystem.CommonUsages.RightHand);
+        yield return null;
+        float sol = joueur.position.y, haut = sol;
+        bool lu = false;
+        for (float t = 0f; t < 1.5f; t += Time.deltaTime)
+        {
+            InputSystem.QueueStateEvent(manette, new XRSimulatedControllerState().WithButton(ControllerButton.PrimaryButton, t < 0.3f));
+            yield return null;
+            lu |= manette.primaryButton.isPressed;
+            haut = Mathf.Max(haut, joueur.position.y);
+        }
+        Verifier("Bouton A : le joueur reste au sol", lu && haut - sol < 0.05f, $"monté de {(haut - sol) * 100f:0} cm, bouton lu = {lu}");
+        InputSystem.RemoveDevice(manette);
+        yield return null;
+    }
+
     // Coût du calcul de coupe (EzySlice seul), par fruit : plan horizontal puis plans inclinés
     void MesurerCoupe()
     {
@@ -684,6 +769,7 @@ public class TestsJeu : MonoBehaviour
 
     void Fin()
     {
+        remettreScores();
         rapport.AppendLine($"Total : {Echecs} échec(s)");
         string dossier = string.IsNullOrEmpty(DossierCaptures) ? Application.persistentDataPath : DossierCaptures;
         File.WriteAllText(Path.Combine(dossier, "tests_resultats.txt"), rapport.ToString());

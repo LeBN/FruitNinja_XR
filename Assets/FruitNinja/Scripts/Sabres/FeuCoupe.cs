@@ -76,6 +76,6 @@ public class FeuCoupe : MonoBehaviour
         bloc.SetFloat(IdRayon, rayon);
         bloc.SetVector(IdVent, vent);
         rendu.SetPropertyBlock(bloc);
-        rendu.bounds = new Bounds(transform.position + Vector3.up * (rayon * 1.5f), Vector3.one * (rayon * 12f));   // pointe et vent compris
+        rendu.bounds = new Bounds(transform.position + Vector3.up * (rayon * 1.5f), Vector3.one * (rayon * 16f));   // pointe et vent compris, même avec le curseur Hauteur au maximum
     }
 }

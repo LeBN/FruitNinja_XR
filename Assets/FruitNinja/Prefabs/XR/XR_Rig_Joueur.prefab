@@ -435,7 +435,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &7513937670468226588
 Transform:
   m_ObjectHideFlags: 0
@@ -521,6 +521,7 @@ GameObject:
   - component: {fileID: 8109570339478927175}
   - component: {fileID: 6697107210223582886}
   - component: {fileID: 4622470321747054155}
+  - component: {fileID: 5820417390264518873}
   m_Layer: 2
   m_Name: XR_Rig_Joueur
   m_TagString: Untagged
@@ -696,6 +697,19 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DepartJoueur
   attenteStable: 0.3
+--- !u!114 &5820417390264518873
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4613781262553435332}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7c1d4e92ab5f4c0e8d36b1f7a2095e48, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CadencePhysique
+  imagesParSeconde: 0
 --- !u!1 &5017098095581179098
 GameObject:
   m_ObjectHideFlags: 0

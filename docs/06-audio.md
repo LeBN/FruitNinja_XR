@@ -11,6 +11,7 @@
 - [2D ou 3D : la règle](#2d-ou-3d--la-règle)
 - [Les sons du jeu](#les-sons-du-jeu)
 - [`SonSpatial` : un son 3D en une ligne](#sonspatial--un-son-3d-en-une-ligne)
+- [Le vent de la lame](#le-vent-de-la-lame)
 - [La musique de partie](#la-musique-de-partie)
 - [Les réglages de volume](#les-réglages-de-volume)
 
@@ -39,7 +40,9 @@
 | Coupe d'un fruit | `Fruit_Decoupe_Splash.mp3` (volume 0,45) | 3D, au point de contact |
 | Bombe | `Bombe_Explosion.mp3` | 3D, au point de contact |
 | Reflet des lames | `Sabre_Reflet_Depart.wav` | 3D, sur chaque lame |
-| Sabre, geste lent / rapide | `Sabre_Swing_Lent_1-3` / `Sabre_Swing_Rapide_1-3` | 3D, sur le sabre |
+| Vent de la lame | une boucle, `ReglagesSabre.souffle` | 3D, à la pointe du sabre |
+| Rebond d'un fruit ou d'une bombe | un clip par matière : mou, ferme, coque, métal | 3D, au point de contact |
+| Lame prise dans un fruit | `ReglagesSabre.lamePrise` | 3D, au point de contact |
 | Tir d'un canon | `Lanceur_Pop_1-4.ogg` | 3D, à la bouche du canon |
 | Apparition / disparition d'un canon | `Chariot_Apparition_Boing_1-3.ogg` / `Chariot_Disparition_Pouf.ogg` | 3D, au pied du canon |
 | Apparition du fruit Start | `Start_Apparition_Magique.wav` (synthétisé : whoosh qui monte, puis impact grave, carillon et étincelles) | 3D, au point d'apparition |
@@ -63,6 +66,21 @@ Le principe :
 
 > [!NOTE]
 > Avant, les sons de coupe et d'explosion étaient joués par une source **2D** collée au sabre : on les entendait « dans la tête », sans direction. Centraliser la création des sons 3D dans une seule fonction garantit que **tous** les effets ont le même réglage.
+
+---
+
+## Le vent de la lame
+
+Une lame qui fend l'air crée des tourbillons. Leur fréquence est proportionnelle à la vitesse, et leur bruit augmente très vite avec elle : un geste lent est inaudible, un vrai coup siffle.
+
+`SwordSwingSound` joue donc **une seule boucle en continu**, sans déclencher de sons « lent » ou « rapide » :
+
+| Ce qui change | Ce qui le commande |
+|---|---|
+| la **hauteur** du son | la vitesse à la pointe (plus grave si c'est le plat de la lame qui avance) |
+| le **volume** | `GesteLame.Souffle`, de 0 à 1 |
+
+`Souffle` ne monte que si la pointe dépasse **6 m/s** avec le **tranchant en avant**, et atteint 1 à 14 m/s. La traînée lumineuse lit la même valeur : le son et la lumière apparaissent donc toujours **ensemble**. Pour les régler tous les deux d'un coup : `vitesseTrainee` dans `Resources/ReglagesSabre`.
 
 ---
 

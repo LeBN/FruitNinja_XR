@@ -118,11 +118,11 @@ Pour le côté cartoon, on ajoute de l'**étirement et de l'écrasement** (*squa
 
 ## La découpe
 
-Chaque sabre porte un `SwordSlicer`. À chaque image physique (`FixedUpdate`), il trace un **segment** entre deux points de la lame (`startSlicePoint` → `endSlicePoint`) et regarde s'il traverse un objet du calque **Sliceable**.
+Chaque sabre porte un `SwordSlicer`. À chaque image, il trace un **segment** entre deux points de la lame (`startSlicePoint` → `endSlicePoint`) et regarde s'il traverse un objet du calque **Sliceable**. Une lame rapide avance de plusieurs centimètres entre deux images : le segment est donc testé à plusieurs positions intermédiaires (jusqu'à 8), pour ne pas passer à travers un fruit sans le toucher.
 
 ```mermaid
 flowchart TD
-    L[Linecast le long de la lame] -->|touche un objet Sliceable| V{Lame à 1,5 m/s<br/>ou plus au contact ?}
+    L[Rayon le long de la lame] -->|touche un objet Sliceable| V{Lame à 1,5 m/s<br/>ou plus au contact ?}
     V -->|non| N[rien n'est coupé]
     V -->|oui| T{Quel objet ?}
     T -->|fruit START| S[lance la partie + jus]
@@ -132,7 +132,9 @@ flowchart TD
     T -->|fruit normal ou pomme d'or| F[coupé en deux + jus + +1 point]
 ```
 
-La coupe elle-même utilise **EzySlice** : le maillage est réellement coupé par un plan, ce qui produit deux nouveaux maillages avec une face de coupe (`crossSectionMaterial`). Chaque moitié reçoit un `Rigidbody` et une petite explosion pour les écarter.
+La coupe elle-même utilise **EzySlice** : le maillage est réellement coupé par un plan, ce qui produit deux nouveaux maillages avec une face de coupe (`crossSectionMaterial`). La lame écarte les deux moitiés et les entraîne un peu dans son sens : le geste se lit dans leur chute.
+
+Chaque moitié (`MorceauFruit`) a une **collision à sa vraie forme**, simplifiée : elle bascule et se pose sur sa face plate, au lieu de rouler comme une bille.
 
 ### Le plan de coupe suit le geste
 
@@ -232,9 +234,11 @@ flowchart TD
 - **Énergie disponible** : ½·µ·v², avec v la vitesse dans le sens du tranchant et µ = m·M/(m+M) la masse réduite. Un fruit léger et libre recule au lieu de se laisser couper.
 - **Travail pour trancher** : énergie par m² × section, réduit (au plus de moitié) si la lame glisse en même temps.
 - **Coupe nette** : de 1,7 m/s (banane) à 3,5 m/s (avocat). Masses, sections et énergies sont des **ordres de grandeur choisis**, pas des mesures.
-- **Fruit pris** : il subit la pesanteur moins l'accélération de la lame, comparée à la résistance de sa chair.
-- **Selon la vitesse** : intérieur de plus en plus lumineux, bords en feu au-dessus de 7 m/s, traînée rouge de 3 à 11 m/s à la pointe.
-- **Souffle** : une boucle jouée en continu ; hauteur proportionnelle à la vitesse (f = St·v/épaisseur), volume en v^2,2.
+- **Rebond** : le fruit repart à peu près à la vitesse de la lame, sans être catapulté. Il attend que la lame touche vraiment le modèle (la zone de contact, elle, est plus large que le fruit, pour couper facilement). Le son dépend de la matière : mou, ferme, coque ou métal.
+- **Fruit pris** : il subit la pesanteur moins l'accélération de la lame, comparée à la résistance de sa chair. Il est entaillé pour de vrai (`Entaille`) : ses deux moitiés s'entrouvrent et la chair, lumineuse, n'apparaît que là où la lame est déjà passée.
+- **Selon la vitesse** : intérieur de plus en plus lumineux jusqu'à 10 m/s, grande flamme rouge au milieu de la face au-dessus de 7 m/s, traînée en croissant et vent de 6 à 14 m/s à la pointe (voir [Rendu](04-rendu-et-shaders.md#la-flamme-et-la-traînée) et [Audio](06-audio.md#le-vent-de-la-lame)).
+
+Tout se règle dans `Resources/ReglagesSabre`, sans toucher au code.
 
 ## Point de départ
 

@@ -13,7 +13,7 @@ Le dépôt est **public** : on n'y met que ce qu'on a le droit de redistribuer, 
 | Ressource | Versionné ? | Remarque |
 |---|---|---|
 | `Assets/FruitNinja/` (code, scènes, prefabs, matériaux, UI, sons choisis) | ✅ | le cœur du projet |
-| Packs déjà présents au S7 (fruits, nature, sabre, EzySlice, Ball Pack…) | ✅ | repris tels quels |
+| Packs déjà présents au S7 (fruits, nature, sabre, EzySlice, Ball Pack…) | ✅ | repris tels quels, sauf une constante d'EzySlice (voir plus bas) |
 | **Vefects** (effets de particules) | ⚠️ en partie | seules les **textures et le maillage utilisés** par les effets sont versionnés |
 | **ToonScapes – Spring Isles** (décor high poly) | ❌ | pack acheté, 1,8 Go, licence non redistribuable : **à importer soi-même** dans `Assets/ToonScapes/` |
 | Copies de matériaux ToonScapes ajustés pour la nuit | ✅ | dans `Assets/FruitNinja/Materiaux/ToonScapes/` (ils pointent vers les textures du pack) |
@@ -42,6 +42,14 @@ Le dépôt est **public** : on n'y met que ce qu'on a le droit de redistribuer, 
 | Ressource | Source | Utilisation |
 |---|---|---|
 | Vefects (Anime Stylized VFX, Stylized AoE VFX) | Unity Asset Store | textures des effets de jus, d'explosion et de fumée, réutilisées avec un shader maison |
+| Simulation de feu « SmallFlame01 » | [Unity Labs Paris, *Free VFX image sequences & flipbooks*](https://unity.com/blog/engine-platform/free-vfx-image-sequences-flipbooks), licence **CC0** | flamme des coupes rapides (seule la chaleur est gardée, la couleur est donnée par le shader) |
+
+### Peaux des fruits et bois des menus (décor détaillé)
+
+| Ressource | Source / licence | Utilisation |
+|---|---|---|
+| Matières photographiées | [Poly Haven](https://polyhaven.com), licence **CC0** | relief et rugosité des peaux de fruits (retravaillés par fruit), veines du bois des menus (`stained_pine`) |
+| Depth Anything V2 Small | modèle d'IA, licence **Apache 2.0** | utilisé une fois, hors du jeu, pour estimer le relief des éléments de l'interface à partir de leur image |
 
 ### Interface
 
@@ -65,7 +73,7 @@ Le dépôt est **public** : on n'y met que ce qu'on a le droit de redistribuer, 
 
 | Ressource | Licence | Utilisation |
 |---|---|---|
-| EzySlice | MIT | découpe des maillages |
+| EzySlice | MIT | découpe des maillages. **Une constante modifiée** (`Intersector.Epsilon`, de 0,0001 à 0,000001) : la tolérance d'origine était trop grande pour nos modèles de 1 cm, et une coupe restait parfois sans face intérieure |
 | XR Interaction Toolkit, OpenXR, URP, Input System | Unity Companion License | paquets Unity |
 | Meta XR SDK | Oculus SDK License | fonctionnalités Quest |
 

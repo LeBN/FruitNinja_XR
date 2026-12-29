@@ -35,8 +35,9 @@ flowchart LR
 |---|---|
 | **Logo** | image « Fruity Ninja VR » (générateur d'images). L'écran de démarrage et l'icône sont des compositions à partir du logo et d'un émoji libre. |
 | **Code C#** | la plupart des scripts de `Scripts/` : difficultés, découpe, canons, effets par plateforme, sons 3D, vibrations, paramètres, classement, décor, placement selon le joueur ; corrections des scripts hérités du S7 |
-| **Shaders URP** | `BladeShine`, `Phantom`, `ParticleMask`, `OrReflet` (tous compatibles Single Pass Instanced) |
+| **Shaders URP** | tous ceux de `Assets/FruitNinja/Shaders/` : reflet des lames, fantôme, particules, or, brume, effet pellicule, fruits réalistes, flamme, traînée, interface 3D (compatibles Single Pass Instanced) |
 | **Scripts d'éditeur** | réorganisation et renommage du projet, construction des scènes et des menus, vérification des références, précalcul de l'éclairage, builds, correctif Gradle `MetaAarNamespaceFix` |
+| **Relief de l'interface** | modèles 3D des boutons, planches et lettres : relief estimé par un modèle d'IA (Depth Anything V2) à partir des images, puis corrigé par script |
 | **Images et sons** | ciel étoilé généré, retouche des boutons et éléments en bois, conversion du modèle de canon avec Blender, conversion des sons |
 | **Rédaction** | la suite du rapport (Tasks 2 à 5) dans mon style, et cette documentation |
 
@@ -62,6 +63,9 @@ Utiliser une IA ne dispense pas de tester : voici les erreurs commises pendant l
 | **Static batching** qui doublait l'APK (404 Mo) | taille de l'APK relevée par l'IA | option retirée |
 | Bloom **coupé** au lieu d'être réduit, normale inversée sur le **sol** au lieu des touffes d'herbe | mes retours (« je voulais plus qu'il n'ait pas une trop grande portée ») | consignes reprises |
 | Montagnes **plus claires** après un premier correctif | capture avant/après de l'IA | réglage intermédiaire de la brume |
+| **Brume grise et uniforme**, avec une séparation nette entre le ciel et le décor | mon test dans le casque, puis mes retours sur les images | brume recalculée comme un vrai volume, éclairée par le ciel et la lune |
+| Rebonds **trop violents**, fruit « coupé à moitié » sans que ça se voie, petites flammes orange sur les bords | mon test dans le casque | rebond à la vitesse de la lame, vraie entaille, grande flamme rouge au milieu |
+| Rochers **qui ne compilaient plus pour le Quest** (trop de textures dans un même matériau) | journal de construction de l'APK relu par l'IA | échantillonneur partagé |
 
 > [!TIP]
 > **À retenir** : l'IA va vite pour écrire du code et des scripts, mais c'est le **test en conditions réelles** (dans le casque) et les **vérifications visuelles** qui ont trouvé la plupart des problèmes. Plusieurs erreurs venaient aussi d'une consigne comprise de travers : reformuler la demande avant d'agir évite des allers-retours.

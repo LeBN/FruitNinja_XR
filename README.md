@@ -65,7 +65,7 @@ Tu es dans une clairière, la nuit, sous une lune rouge, un sabre dans chaque ma
 | **Gameplay** | 3 difficultés (durée 90 / 60 / 45 s, cadence, part de bombes), fruits, pomme d'or, bombes (-3 points), score, classement des 20 meilleurs scores qui défile tout seul | [Gameplay](docs/02-gameplay.md) |
 | **Découpe** | Coupe réelle des maillages en deux moitiés physiques (EzySlice) au point de contact, dans le sens du geste | [Gameplay](docs/02-gameplay.md#la-découpe) |
 | **VR** | OpenXR + Meta XR, deux sabres, rayons dans les menus seulement, vibrations, rotation instantanée ou continue, zone de jeu de 7 m, placement des fruits selon ta taille | [VR et interactions](docs/03-vr-et-interactions.md) |
-| **Rendu** | URP, nuit bleue et lune rouge, éclairage précalculé (indirect + AO), occlusion culling, shaders maison | [Rendu et shaders](docs/04-rendu-et-shaders.md) |
+| **Rendu** | URP, nuit bleue et lune rouge, éclairage et brume précalculés, effet pellicule des années 80, occlusion culling, shaders maison | [Rendu et shaders](docs/04-rendu-et-shaders.md) |
 | **Effets** | Jus et explosion en **deux versions** (PCVR complète, Quest allégée), choisies automatiquement | [Effets multiplateforme](docs/05-effets-multiplateforme.md) |
 | **Audio** | Musiques, ambiance de forêt de nuit, **tous les effets en 3D** à l'endroit où ils se produisent | [Audio](docs/06-audio.md) |
 | **Interface** | Menu en bois accordé au logo, police Lilita One, menu Paramètres (volumes, vibrations, décor, debug) | [Interface](docs/07-interface.md) |
@@ -122,7 +122,7 @@ Puis, dans **Unity Hub** : *Add project from disk* → le dossier cloné → Uni
 | Se déplacer / tourner | joysticks (déplacement continu et rotation) |
 
 > [!TIP]
-> Le son du sabre change selon la vitesse **au bout de la lame** : un geste lent fait un « whoosh » grave, un geste rapide un sifflement aigu.
+> La lame ne **siffle** que dans un vrai coup : tranchant en avant, à plus de 6 m/s à la pointe. La traînée rouge apparaît au même moment, et au-dessus de 7 m/s la coupe prend feu.
 
 ---
 

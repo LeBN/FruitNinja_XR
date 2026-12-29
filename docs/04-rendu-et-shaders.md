@@ -1,6 +1,6 @@
 # 4. Rendu et shaders
 
-> **En bref** : une nuit bleue sous une lune rouge, obtenue avec l'URP (Universal Render Pipeline), un post-traitement soigné, un éclairage en partie **précalculé** et quatre **shaders maison**.
+> **En bref** : une nuit bleue sous une lune rouge, obtenue avec l'URP (Universal Render Pipeline), un éclairage et une **brume précalculés**, un **effet pellicule** calculé dans les matériaux du décor et des **shaders maison**.
 > Ce document explique comment l'ambiance est construite et comment elle reste fluide sur Quest.
 
 [← VR et interactions](03-vr-et-interactions.md) · [README](../README.md) · Suivant : [Effets multiplateforme →](05-effets-multiplateforme.md)
@@ -10,10 +10,14 @@
 ## Sommaire
 
 - [Construire une ambiance de nuit](#construire-une-ambiance-de-nuit)
+- [La brume](#la-brume)
+- [L'effet pellicule des années 80](#leffet-pellicule-des-années-80)
 - [Le post-traitement](#le-post-traitement)
 - [L'éclairage précalculé](#léclairage-précalculé)
 - [L'occlusion culling](#locclusion-culling)
 - [Les shaders maison](#les-shaders-maison)
+- [Les fruits réalistes](#les-fruits-réalistes)
+- [La flamme et la traînée](#la-flamme-et-la-traînée)
 - [Le décor ToonScapes (high poly)](#le-décor-toonscapes-high-poly)
 - [Netteté et performance](#netteté-et-performance)
 
@@ -28,24 +32,104 @@ Une nuit réussie en jeu n'est pas une scène noire : c'est une scène **bleue e
 | **Ciel** | texture générée (`Ciel_NuitEtoilee`) : dégradé bleu nuit, étoiles, lune rouge | donne la direction de la lumière et l'identité visuelle |
 | **Lumière de lune** | directionnelle, bleu clair (0,62 ; 0,76 ; 1), intensité 0,9, ombres à **pleine force** | découpe les formes, ombres bien marquées |
 | **Lumière d'ambiance** | *Trilight* : ciel bleu, horizon bleu moyen, sol bleu sombre (+20 % pour voir les faces à l'ombre) | les faces non éclairées restent lisibles |
-| **Brume du matin** | brouillard linéaire d'Unity, de **2 m à 10 m**, gris bleu pâle (0,42 ; 0,49 ; 0,61) | plus rien n'est visible au-delà de 10 m ; aucune transparence ajoutée, le coût est celui du brouillard d'origine ; `CielBrume` laisse voir la lune et les étoiles |
+| **Brume** | volume **précalculé** : une nappe basse autour de la clairière, un banc de nuages à l'horizon (voir [La brume](#la-brume)) | ferme l'horizon et ajoute du mystère, en gardant le ciel visible au-dessus de toi |
+| **Lucioles** | un système de particules léger, dans le prefab `Ambiance_Nuit` | un peu de vie dans le noir |
 | **Lune rouge** | affichée rouge-orangé (1,0 ; 0,40 ; 0,24), comme les reflets des lames | rappel de couleur chaude au milieu du bleu |
 
 > [!TIP]
 > **À retenir** : la couleur affichée de la lune (dans le ciel) et la couleur de la lumière qu'elle émet sont **indépendantes**. Ici la lune *paraît* rouge, mais *éclaire* en bleu clair : c'est un choix artistique, pas une contrainte physique.
 
+Brume, pellicule et lucioles sont dans **un seul prefab**, `Prefabs/Environnement/Ambiance_Nuit`, posé au centre de la clairière dans les quatre scènes. Chaque scène n'y ajoute que sa propre texture de brume (champ `volume`).
+
+---
+
+## La brume
+
+### Le concept de base
+
+Une brume a deux effets sur ce qu'on voit à travers elle :
+
+1. elle **cache** une partie de l'objet (sa lumière n'arrive pas en entier jusqu'à l'œil) ;
+2. elle **ajoute** sa propre lumière, celle qu'elle reçoit du ciel et de la lune.
+
+Pour chaque pixel, il faut donc deux informations : *combien reste-t-il de l'objet ?* et *quelle lumière la brume ajoute-t-elle ?* Le brouillard d'Unity répond avec une seule couleur et la distance : tout devient gris de la même façon. Une vraie brume n'a pas la même densité partout, et n'est pas éclairée pareil en haut et en bas.
+
+### La technique : calculer une fois, lire en jeu
+
+Calculer une vraie brume pendant le jeu demande d'avancer pas à pas le long de chaque regard : bien trop cher sur Quest. Mais ici le décor, la lune et la clairière ne bougent pas. On fait donc ce calcul **une fois, dans l'éditeur**, comme pour l'éclairage précalculé.
+
+```mermaid
+flowchart LR
+    R[Réglages du composant Brume] --> C[PrecalculBrume<br/>dans l'éditeur, sur la carte graphique]
+    D[Relief du sol + ombre des arbres] --> C
+    C --> T[Texture 3D<br/>direction × hauteur du regard × distance]
+    T --> S[BrumeHauteur.hlsl<br/>1 lecture par pixel du décor]
+```
+
+Chaque case de la texture 3D répond aux deux questions, pour une direction du regard et une distance : la couleur (RVB) est la lumière ajoutée, l'alpha est la part de l'objet encore visible. En jeu, chaque matériau du décor lit cette case à la fin de son calcul (`BrumeMixFog`), et le ciel aussi (`CielBrume`) : les objets lointains et l'horizon reçoivent exactement la même brume, donc **aucune séparation** entre les deux.
+
+| Ce qui est calculé | Comment |
+|---|---|
+| **Voile** | l'air de la nuit : léger, plus dense près du sol |
+| **Nappe** | des nuages bas de 1,6 m, qui commencent à 2 m du centre et sont complets à 7 m |
+| **Banc de nuages** | 11 m d'épaisseur, de 22 à 65 m : il ferme l'horizon |
+| **Lumière du ciel** | bleue, elle arrive d'en haut et s'éteint vers le sol : le haut de la brume a la couleur du ciel, le bas est sombre |
+| **Lumière de la lune** | plus vive et plus chaude quand on regarde vers elle, coupée par les arbres (rais de lumière) |
+
+La brume est **fixe dans le monde** : si tu marches, tu t'en approches, elle ne te suit pas. Une petite ondulation (« souffle ») la fait bouger lentement. Tout près du sol, une **fumée** de 25 cm flotte au-dessus de l'herbe : elle est calculée en direct, mais seulement pour les pixels qui regardent vers le sol sous cette hauteur.
+
+> [!NOTE]
+> **Coût.** Par pixel du décor : une lecture 2D (l'ondulation) et une lecture 3D (la brume), plus deux lectures 2D près du sol. Aucune transparence, aucune passe plein écran : c'est ce qui coûterait cher sur la puce du Quest.
+
+### Les réglages, et lesquels demandent un recalcul
+
+| Dans l'Inspector de `Ambiance_Nuit` | Effet visible |
+|---|---|
+| « Précalculé : … » (densité, épaisseurs, distances, couleurs du ciel et de la lune) | **aucun tant que la brume n'est pas recalculée** : ouvre la scène, puis menu **Fruity Ninja → Recalculer la brume de la scène ouverte** |
+| « En direct » (perte de couleur, silhouettes, souffle, fumée, halo de la lune) | immédiat |
+
+> [!WARNING]
+> Si tu déplaces des arbres ou modifies le sol, recalcule la brume de la scène, comme pour l'éclairage. `MainMenu` et `Game` partagent la même texture ; les deux scènes ToonScapes ont chacune la leur.
+
+---
+
+## L'effet pellicule des années 80
+
+La référence est mon fond d'écran, lui-même inspiré de la dark fantasy filmée des années 80. Le profil a été cherché dans les fiches techniques de ces films :
+
+| Film | Matériel trouvé | Source |
+|---|---|---|
+| *Conan the Barbarian* (1982) | Arriflex 35 BL, optiques Todd-AO, pellicule Eastman 5247 | [ShotOnWhat](https://shotonwhat.com/conan-the-barbarian-1982) |
+| *The NeverEnding Story* (1984) | Arriflex 35 BL3 et 35 III, Eastman 5247 et 5293 | [ShotOnWhat](https://shotonwhat.com/the-neverending-story-1984) |
+| *Excalibur* (1981) | Arriflex 35 BL3 ; lumière émeraude | [ShotOnWhat](https://shotonwhat.com/excalibur-1981), [MoMA](https://www.moma.org/calendar/events/570) |
+| *The Keep* (1983) | Arriflex 35 BL3, anamorphiques JDC Xtal Xpress | [ShotOnWhat](https://shotonwhat.com/the-keep-1983) |
+
+Les nuits bleues viennent souvent d'un éclairage « lumière du jour » filmé sur une pellicule prévue pour la lumière chaude des studios, et une lune basse est vraiment rouge ([Neil Oseman](https://neiloseman.com/?p=11788)).
+
+> [!NOTE]
+> **Ce qui n'a pas été trouvé** : les courbes de couleur et de grain exactes de ces pellicules, et le matériel de *Legend* (1985). L'effet reprend donc leur **comportement connu**, pas un profil mesuré.
+
+`Pellicule.hlsl` l'applique en trois temps, à la fin des matériaux du décor :
+
+1. **lumière** : exposition, puis courbe de film. Les fortes lumières s'arrondissent au lieu de saturer ;
+2. **couleur** : les verts glissent vers le bleu (bleu pétrole), et le noir devient un vert-bleu sombre, jamais 0. C'est ce qui colore les ombres ;
+3. **grain et bords** : le grain change 24 fois par seconde comme au cinéma, il est plus fort dans le bleu (la couche la plus granuleuse d'une pellicule), et les bords de l'image s'assombrissent un peu.
+
+**Pourquoi dans les matériaux, et pas par-dessus l'image ?** Un filtre plein écran relit toute l'image, ce que le Quest supporte mal, et il s'appliquerait aussi au menu. Ici, tout ce qui n'utilise pas les matériaux du décor (menu, textes, sabres, fruits, bombes) reste **net et garde ses couleurs**. Il n'y a aucun flou.
+
+L'option **Effet pellicule** des Paramètres le coupe : il ne reste alors que l'exposition et la courbe de film. Les réglages sont sur `Ambiance_Nuit`, composant `Pellicule`.
+
 ---
 
 ## Le post-traitement
 
-Le profil `PostProcess_Nuit` (dans `Assets/Settings`) s'applique à toute la scène :
+Du profil `PostProcess_Nuit` (dans `Assets/Settings`), il ne reste qu'un effet actif, le **bloom** :
 
 | Effet | Réglage | Pourquoi |
 |---|---|---|
-| Tonemapping | **ACES** | rendu « cinéma », noirs profonds, hautes lumières douces |
-| Exposition / contraste | +1,1 / 6 | compense le côté sombre de la nuit sans délaver |
-| Lift / Gamma | −0,02 / +0,06 | noirs plus profonds, tons moyens lisibles |
 | Bloom | intensité 2, **seuil 1,5**, plafond 8, teinte rouge | halo autour des lames, des textes lumineux et de la lune ; les textes blancs posés sur le bois restent nets |
+
+Le tonemapping, l'exposition et le contraste de la Part 1 y sont encore, mais **désactivés** : leur travail est fait dans les matériaux du décor par l'effet pellicule. Les réactiver appliquerait la courbe de film deux fois.
 
 ### Les « éclairs » du bloom sur Quest
 
@@ -117,6 +201,18 @@ Tous sont dans `Assets/FruitNinja/Shaders/`, écrits en HLSL pour l'URP et compa
 | `Phantom` | fantôme du fruit de difficulté choisi | translucide, plus opaque sur les bords (effet Fresnel) |
 | `ParticleMask` | toutes les particules (jus, explosion, fumée) | lit un canal d'une texture comme masque × couleur de la particule ; additif ou transparent |
 | `OrReflet` | pomme d'or | or entièrement métallique : reflet de l'environnement **précalculé dans une cubemap** |
+| `LitBrume` | décor low poly | le shader *Lit* d'URP, dont seul le calcul du brouillard change |
+| `CielBrume` | ciel étoilé | panorama vu à travers la même brume que les objets |
+| `FruitRealiste` | fruits dans le décor détaillé | relief, rugosité et reflets de vraies peaux (voir plus bas) |
+| `FeuCoupe` | flamme des coupes rapides | une simulation de feu jouée image par image, recolorée en rouge |
+| `TraineeLame` | croissant rouge derrière la lame | plein contre la lame, déchiré en mèches vers le bout |
+| `Interface3D`, `Aura` | menus en relief et leur halo | voir [Interface](07-interface.md#linterface-en-3d) |
+| `Luciole` | lucioles | un point doux additif, sans texture |
+
+Deux fichiers `.hlsl` contiennent les calculs partagés : `BrumeHauteur.hlsl` (la brume) et `Pellicule.hlsl` (l'effet pellicule). Un matériau du décor n'a qu'à appeler `BrumeMixFog(couleur, …)` à la fin de son calcul pour recevoir les deux.
+
+> [!WARNING]
+> Un matériau est limité à **16 échantillonneurs** de textures sur Quest, et les rochers ToonScapes en utilisent déjà 14. La brume et le grain lisent donc leurs textures avec un échantillonneur **partagé** d'URP (`sampler_LinearRepeat`). Sans cela, les rochers ne compilaient plus pour le Quest.
 
 ### Zoom : la pomme d'or « or métallique »
 
@@ -138,6 +234,36 @@ Une seule texture lue par pixel : c'est aussi léger qu'un matériau simple, y c
 
 ---
 
+## Les fruits réalistes
+
+Dans le décor détaillé, les fruits gardent leur forme low poly et leurs couleurs, mais leur **peau** devient réaliste : pores de l'agrume, graines de la fraise, grain mat de la pêche, vernis de la cerise.
+
+| Étape | Où |
+|---|---|
+| Une texture de peau par fruit : relief (R, G), rugosité (B), nuances de couleur (A) | `Textures/Fruits/Tex_Peau_*`, un matériau par fruit dans `Materiaux/Fruits/` |
+| Quelle peau pour quel fruit | `Resources/PeauxFruits` : une table maillage → matériau |
+| Le remplacement, au réveil du fruit | `PeauxFruits.Habiller`, seulement si `Decor.Detaille` |
+
+Les modèles du pack n'ont pas d'UV dépliés : toute la surface d'un fruit lit un seul pixel de palette. La peau est donc **projetée sur trois axes** (triplanaire) dans le repère du fruit : elle ne s'étire pas, et le motif reste en place sur les morceaux après la coupe.
+
+---
+
+## La flamme et la traînée
+
+**La flamme** apparaît sur la face coupée au-dessus de 7 m/s. `FeuCoupe.cs` pose un seul rectangle au milieu de la face ; le shader le tourne vers le joueur et y joue une **vraie simulation de feu** (60 images en boucle, Unity Labs, CC0).
+
+L'astuce : la texture ne contient pas de couleur, seulement la **chaleur**. Le shader choisit la couleur selon cette chaleur : rouge sombre, rouge vif, puis cœur clair. Le vert et le bleu n'arrivent qu'à la toute fin, donc jamais d'orange. Deux images successives sont mélangées, pour que le mouvement reste fluide à 72 ou 90 images par seconde. Quand le morceau vole, la pointe de la flamme prend du retard : elle se couche.
+
+**La traînée** (`TraineeLame.cs`) est un maillage reconstruit à chaque image à partir des dernières positions de la lame. Chaque point de la lame garde sa propre longueur de traînée : nulle à la garde, la plus longue à la pointe, qui va plus vite. C'est ce qui dessine le croissant. Elle n'apparaît que lorsque la lame siffle (voir [Audio](06-audio.md#le-vent-de-la-lame)).
+
+| Pour changer… | Où |
+|---|---|
+| la couleur ou la taille de la flamme | matériau `Mat_Coupe_Feu` (rouge, cœur, largeur, hauteur, images par seconde) |
+| la vitesse à partir de laquelle ça brûle, la durée | `Resources/ReglagesSabre` : `vitesseFeu`, `dureeFeu` |
+| la longueur et la courbe de la traînée | `Resources/ReglagesSabre` : `dureeTrainee`, `courbeTrainee` |
+
+---
+
 ## Le décor ToonScapes (high poly)
 
 Le pack ToonScapes – Spring Isles fournit ses propres **shaders URP** (générés avec Amplify Shader Editor) avec un ombrage *toon* (une rampe de couleurs à la place d'un dégradé réaliste). Les copies de scènes l'utilisent tel quel, avec quelques ajustements pour la nuit :
@@ -149,7 +275,10 @@ Le pack ToonScapes – Spring Isles fournit ses propres **shaders URP** (génér
 | Montagnes et collines de fond | copie des matériaux **sans la brume de hauteur intégrée**, réglée pour le jour, qui les délavait |
 | Arbres et plantes | copies de nuit **sans reflet secondaire** (source des éclairs sur Quest, voir plus haut) |
 
-Les matériaux ajustés sont des **copies** dans `Assets/FruitNinja/Materiaux/ToonScapes/` : le pack lui-même n'est jamais modifié.
+Les matériaux ajustés sont des **copies** dans `Assets/FruitNinja/Materiaux/ToonScapes/`.
+
+> [!IMPORTANT]
+> **Les shaders du pack, eux, sont complétés sur place.** Pour que ses arbres et ses rochers reçoivent la brume, `BrumeToonScapes.cs` remplace dans chaque shader la ligne du brouillard d'Unity par l'appel à `BrumeMixFog`, et ajoute l'inclusion du fichier : deux lignes par shader. Comme le pack n'est pas dans le dépôt, cela se fait automatiquement à l'ouverture du projet, une seule fois. Pour revenir en arrière, réimporte le pack.
 
 ---
 

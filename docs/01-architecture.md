@@ -1,6 +1,6 @@
 # 1. Architecture
 
-> **En bref** : le jeu tient en **5 scènes** et une cinquantaine de scripts, chacun avec **un seul rôle**.
+> **En bref** : le jeu tient en **5 scènes** et environ 70 scripts, chacun avec **un seul rôle**.
 > Ce document explique comment les scènes s'enchaînent, comment une scène est rangée, et quel script fait quoi.
 
 [← Retour au README](../README.md) · Suivant : [Gameplay →](02-gameplay.md)
@@ -74,7 +74,7 @@ Toutes les scènes suivent la même convention de hiérarchie (celle de mes proj
 ```text
 --Player--            le rig XR (casque, manettes, sabres), le XR Interaction Manager
 --Managers--          GameManager, DifficultySelector, FruitSpawnerManager…
---Lights&Effects--    lumière de lune, volume de post-traitement, sonde de reflets
+--Lights&Effects--    lumière de lune, volume de post-traitement, sonde de reflets, Ambiance_Nuit (brume, pellicule, lucioles)
 --Audio--             musiques et ambiance
 --Environnement--     décor (arbres, rochers, sol…) — statique, éclairage précalculé
 --Interactions--      menu de difficulté, fruit de départ, lanceurs (canons)
@@ -87,7 +87,7 @@ Les séparateurs `--Nom--` sont des objets vides : ils ne font rien en jeu, mais
 
 ## Carte des scripts
 
-Les scripts sont dans `Assets/FruitNinja/Scripts/`. Ils sont regroupés ici par rôle.
+Les scripts sont dans `Assets/FruitNinja/Scripts/`, rangés par domaine : `Jeu`, `Sabres`, `Pooling`, `Interface`, `Rendu`, `Audio`, `VR`, `Reglages`, `Debug`, `Mesure` et `Editor`. Ils sont regroupés ici par rôle.
 
 ### Déroulé de la partie
 
@@ -109,7 +109,14 @@ Les scripts sont dans `Assets/FruitNinja/Scripts/`. Ils sont regroupés ici par 
 |---|---|
 | `FruitSpawnerManager` | vagues de fruits : quoi lancer, d'où, à quelle cadence |
 | `LanceurCanon` | le canon d'un lanceur : apparition « boing », tir, fumée, disparition |
-| `SwordSlicer` | détecte la coupe, coupe le maillage selon le geste, score, pénalité, effets |
+| `GesteLame` | mesure le mouvement de la lame une fois par image : vitesse, sens du tranchant, force du souffle |
+| `SwordSlicer` | trouve ce que la lame touche et décide de la suite : coupe, rebond, prise, explosion, points |
+| `PhysiqueCoupe` | le calcul pur derrière cette décision (énergie, travail, rebond) |
+| `FruitsSurLame`, `Entaille` | un fruit pris sur la lame, et son entaille visible |
+| `FaceCoupe`, `FeuCoupe` | mesure la face coupée d'un morceau ; la flamme posée dessus |
+| `TraineeLame` | le croissant rouge derrière la lame |
+| `ReglagesSabre` | **tous les réglages** des coups de sabre, dans un seul asset (`Resources/ReglagesSabre`) |
+| `CouleursJus`, `PeauxFruits` | tables par fruit : couleur du jus, peau réaliste |
 | `FruitRotation` / `VelocityEstimator` | rotation des fruits, estimation de vitesse (hérités du S7) |
 
 ### Réserves et chargement (Part 2)
@@ -129,9 +136,28 @@ Les scripts sont dans `Assets/FruitNinja/Scripts/`. Ils sont regroupés ici par 
 | `PenaltyPopup` | le « -3 » rouge qui flotte au-dessus d'une bombe |
 | `BladeShine` | le reflet lumineux qui parcourt la lame au départ |
 | `SonSpatial` | joue un son **en 3D** à l'endroit où il se produit |
-| `SwordSwingSound` | son de fendage d'air selon la vitesse du bout de la lame |
+| `SwordSwingSound` | le vent de la lame : une boucle dont la hauteur et le volume suivent le geste |
 | `GameMusicManager` | stinger de départ puis musique de combat, fondu en fin de partie |
 | `Vibrations` | vibrations des deux manettes (XRI) |
+
+### Image
+
+| Script | Rôle |
+|---|---|
+| `Brume` | réglages de la brume, et envoi de sa texture précalculée aux shaders |
+| `Pellicule` | réglages de l'effet pellicule des années 80 |
+| `Interface3D`, `Image3D`, `Texte3D` | version en relief des menus, dans le décor détaillé |
+| `CubemapOr` | donne au shader de l'or le reflet précalculé du décor de la scène |
+
+### Outils d'éditeur (absents du jeu)
+
+| Script | Rôle |
+|---|---|
+| `PrecalculBrume` | calcule la texture de brume d'une scène (menu **Fruity Ninja**) |
+| `BrumeToonScapes` | branche la brume dans les shaders du pack ToonScapes, à l'ouverture du projet |
+| `CalculCouleursJus` | calcule la couleur du jus de chaque fruit à partir de sa palette |
+| `ConstructionBuilds` | construit les versions Windows et Quest en ligne de commande |
+| `LanceurTests`, `AnalyseRendu` | lancent les tests automatiques, analysent le rendu |
 
 ### Menus et réglages
 
@@ -139,13 +165,13 @@ Les scripts sont dans `Assets/FruitNinja/Scripts/`. Ils sont regroupés ici par 
 |---|---|
 | `MainMenuManager` | boutons Jouer / Quitter / Paramètres, redirection vers le bon décor |
 | `Parametres` | volumes, vibrations, décor : lus et sauvegardés dans les PlayerPrefs |
-| `ReglageVolume`, `ReglageVibrations`, `ReglageDecor` | les contrôles du panneau Paramètres |
+| `ReglageVolume`, `ReglageVibrations`, `ReglageDecor`, `ReglagePellicule` | les contrôles du panneau Paramètres |
 | `VolumeMusique` | applique le volume « Musique » à une source audio |
 | `Decor` | quelle scène de menu ou de jeu charger |
 | `RetourMenu` | bouton Retour de la scène de debug |
 | `RotationJoueur`, `ReglageRotation` | rotation instantanée ou continue, appliquée aux manettes |
+| `DepartJoueur` | place la tête du joueur au point de départ, face aux menus, et à chaque recentrage |
 | `LimiteZone` | garde le joueur dans un cercle de 7 m autour de son point de départ |
-| `CubemapOr` | donne au shader de l'or le reflet précalculé du décor de la scène |
 
 ---
 
@@ -187,7 +213,7 @@ Tout est dans les **PlayerPrefs** de Unity (le registre sous Windows, un fichier
 | Clé | Contenu |
 |---|---|
 | `param_volume_general`, `param_volume_musique`, `param_volume_effets` | volumes (0 à 1) |
-| `param_vibrations`, `param_high_poly`, `param_rotation_continue` | options Oui/Non |
+| `param_vibrations`, `param_high_poly`, `param_effet_pellicule`, `param_rotation_continue` | options Oui/Non |
 | `classement_scores` | le classement, sérialisé en **JSON** (`score`, `difficulte`, `date`) |
 | `HighScore` | meilleur score (hérité du S7) |
 

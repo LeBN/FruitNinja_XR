@@ -11,6 +11,7 @@
 - [Une direction artistique cohérente](#une-direction-artistique-cohérente)
 - [Le menu principal](#le-menu-principal)
 - [Le menu Paramètres](#le-menu-paramètres)
+- [L'interface en 3D](#linterface-en-3d)
 - [Les textes dans le décor](#les-textes-dans-le-décor)
 - [Écran de démarrage et icône](#écran-de-démarrage-et-icône)
 - [Préparer des éléments d'UI à partir d'une planche JPG](#préparer-des-éléments-dui-à-partir-dune-planche-jpg)
@@ -48,6 +49,7 @@ Un canvas en espace monde, à environ 3 m du joueur : le logo, **Jouer**, **Quit
 | Effets sonores | curseur | effets 3D et sabres |
 | Vibrations | Oui / Non | active ou coupe les vibrations ; une petite vibration confirme le « Oui » |
 | Décor détaillé | Oui / Non | décor **High poly** (ToonScapes) ou **Low poly** ; recharge le menu dans le décor choisi et rouvre le panneau |
+| Effet pellicule | Oui / Non | couleurs et grain des films des années 80 sur le décor (voir [Rendu](04-rendu-et-shaders.md#leffet-pellicule-des-années-80)) |
 | Rotation | Instantanée / Continue | type de rotation au joystick (voir [VR et interactions](03-vr-et-interactions.md#rotation-et-zone-de-jeu)) |
 | Debug | bouton | ouvre la **galerie de debug** (voir plus bas), qui a son propre bouton Retour |
 | Effacer scores | bouton | vide le classement |
@@ -69,6 +71,35 @@ Le `Slider` gère le glisser au rayon ; `ReglageVolume` met à jour le remplissa
 
 > [!TIP]
 > Utiliser une image en mode **Filled** pour le remplissage, plutôt que le `fillRect` du Slider qui étire l'image, garde les segments dorés de la barre **intacts** : ils se dévoilent au lieu de se déformer.
+
+---
+
+## L'interface en 3D
+
+Dans le décor détaillé, le bois, l'or et les lettres des menus sont de **vrais objets en relief**, éclairés par une lumière chaude. Dans le décor low poly, l'interface reste plate.
+
+### Le principe : garder le Canvas, changer son apparence
+
+Refaire tous les menus en 3D aurait demandé de refaire aussi leur mise en page, leurs clics et leurs textes. À la place, `Interface3D` parcourt les Canvas au réveil de la scène :
+
+1. chaque **image connue** (planche, bouton, barre, poignée) reçoit son modèle 3D (`Image3D`) ;
+2. chaque **texte** reçoit ses lettres en relief (`Texte3D`), une par caractère, placées là où TextMeshPro les aurait dessinées ;
+3. la version plate devient **transparente**, mais elle reçoit toujours le rayon de la manette.
+
+Le Canvas décide donc toujours de tout : change un texte, déplace un bouton, et sa version 3D suit. Un bouton visé change de teinte, un bouton appuyé s'enfonce.
+
+| Pour changer… | Où |
+|---|---|
+| ajouter une image en 3D | une ligne de plus dans la liste `modeles` du prefab `Prefabs/Interface/Interface_3D` : image plate, maillage, matériau, proportions |
+| le brillant du bois, de l'or ou des lettres | matériaux `Materiaux/Interface/Mat_UI_*` |
+| revenir à l'interface plate | désactiver l'objet `Interface_3D` de la scène |
+
+> [!NOTE]
+> Cette interface ne reçoit ni la brume ni l'effet pellicule : elle reste nette et lisible. Son éclairage appartient à son matériau, il ne dépend pas de la scène.
+
+### Le halo autour des menus
+
+Une lumière rouge et dorée entoure le logo et la planche des Paramètres. C'est une image **ajoutée** au décor (`Aura.shader`), posée derrière le menu : elle ne passe jamais devant un texte. `MainMenuManager` échange les deux halos quand le panneau s'ouvre.
 
 ---
 

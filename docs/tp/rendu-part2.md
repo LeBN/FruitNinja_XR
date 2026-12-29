@@ -17,7 +17,7 @@ Légende : ✅ fait · 🟡 fait en partie · ⏳ à faire par moi (mesure dans 
 ## Task 1 — Object Pooling des fruits et des bombes ✅
 
 1. **Créations / destructions repérées** : `FruitSpawnerManager` faisait `Instantiate` + `Destroy(obj, 1.5 s)` pour chaque fruit, pomme d'or et bombe ; `SwordSlicer` faisait `Destroy` à la coupe. Mesuré en Part 1 : ~60 objets créés **et** détruits par partie de 60 s. Centralisé dans **`ReserveObjets`** : un `UnityEngine.Pool.ObjectPool` **par prefab** (10 fruits, pomme d'or, bombe).
-2. **Réutilisation en priorité** : `Prendre` sort une instance inactive ; création seulement si aucune n'est libre. **Stock initial** préparé pendant le chargement : 2 par fruit, 2 pommes d'or, 3 bombes. Justification : pic mesuré de **3 objets en vol** en Normal (8 au plus en Hardcore), répartis sur 10 types. Résultat : **aucun fruit, pomme d'or ou bombe créé pendant les parties** (Part 2, PC : 56 à 65 réutilisations par partie). Le texte « -3 » d'une bombe (`PenaltyPopup`) est encore créé puis détruit.
+2. **Réutilisation en priorité** : `Prendre` sort une instance inactive ; création seulement si aucune n'est libre. **Stock initial** préparé pendant le chargement : 2 par fruit, 2 pommes d'or, 3 bombes. Justification : pic mesuré de **3 objets en vol** en Normal (8 au plus en Hardcore), répartis sur 10 types. Résultat : **aucun fruit, pomme d'or ou bombe créé pendant les parties** (Part 2, PC : 56 à 65 réutilisations par partie). Les sources de sons et la fumée des canons passent aussi par la réserve, mais **sans stock initial** : 17 à 20 créations dans les premières secondes de chaque partie (Quest), puis elles sont réutilisées. Le texte « -3 » d'une bombe (`PenaltyPopup`) est encore créé puis détruit.
 3. **Réinitialisation** (`ObjetPoole` + `ObjetLance`) : position, rotation, échelle du prefab, vitesses linéaire et angulaire, `isKinematic`/gravité/interpolation, colliders et renderers, type, valeur, état (*en vol*, *coupé*, *explosé*, *sorti*), durée de vie de 1,5 s.
 4. **Retour au pool** après coupe, explosion, durée de vie écoulée ou sortie de zone (chute 3 m sous le point de départ), et en fin de partie. **Destruction définitive** distincte : pool plein (48), `Vider` (libération Addressables), fermeture de la scène.
 5. **Vérifications** (tests automatiques, *Fruity Ninja → Tests*) : fruit touché par les deux sabres dans la même image → **+1** (en Part 1 : +2, chaque sabre ayant sa propre anti-répétition) ; bombe touchée deux fois → **une seule pénalité** ; même instance réutilisée et remise à zéro ; 3 parties Hardcore de suite → **25 objets en réserve après chaque partie, 0 actif**.
@@ -46,7 +46,7 @@ Extras : fumée des canons et sons 3D passés par la même réserve ; anti-rép�
 ## Task 4 — Un autre prefab adapté aux plateformes : le sabre ✅ (⏳ apparence dans le casque)
 
 1. **Choix** : le sabre est **toujours sous les yeux**, à quelques centimètres : c'est l'objet qui mérite le plus de détail sur PC, et dont les textures pèsent le plus sur le Quest.
-2. **Variantes** : même maillage (1 072 triangles) et même matériau de reflet des lames ; **PCVR** : shader du pack et textures **2048 px** ; **Quest** : même shader, textures réduites à **1024 px** (couleur, normales, masque). Mesuré dans le casque : URP Lit ne ferait gagner que 0,06 ms pour deux sabres, l'apparence d'origine est donc gardée ([détail](../12-addressables.md#le-sabre-en-deux-versions)). Logique, collider, sons et reflet inchangés (seul le visuel est chargé, `BladeShine.Relier`).
+2. **Variantes** : même maillage (1 072 triangles) et même matériau de reflet des lames ; **PCVR** : shader du pack et textures **2048 px** ; **Quest** : même shader, textures réduites à **1024 px** (couleur, normales, masque). Mesuré dans le casque : URP Lit ne ferait gagner que 0,06 ms pour deux sabres, l'apparence d'origine est donc gardée ([détail](../12-addressables.md#le-sabre-en-deux-versions), [images des variantes](../images/part2/sabre_variantes.jpg)). Logique, collider, sons et reflet inchangés (seul le visuel est chargé, `BladeShine.Relier`).
 3. Groupes **`Sabre_PCVR`** / **`Sabre_Quest`**, adresse `Sabre/{variante}` (`ChargeurSabres`).
 4. **Inclus ≠ chargé** : le nom d'un groupe ne filtre rien, c'est **Include In Build** qui décide (réglé par le script de build). La galerie de debug demande les **deux** variantes : celle de l'autre plateforme échoue (« non inclus »), ce qui montre le filtrage. Bundle du sabre : **5,1 Mo** (PC) contre **1,3 Mo** (Quest), soit ~4× moins.
 
@@ -68,6 +68,11 @@ Extras : fumée des canons et sons 3D passés par la même réserve ; anti-rép�
 | mémoire allouée | 96–117 Ko/s | 94–120 Ko/s |
 | passages du GC par partie | 3–4 | 3–4 |
 | temps GPU moyen | 4,4 ms | 4,4–4,5 ms |
+| `Instantiate`, total par partie | 41–44 ms | **2,7–2,8 ms** |
+| **chargement** : `Instantiate` total (1 / 2 / 3) | 1,2 / 0,2 / 0,2 ms | 22 / 3,4 / 3,1 ms |
+| **chargement** : pire image (1 / 2 / 3) | 134 / 14 / 12 ms | 254 / 14 / 13 ms |
+| **au menu** (après la partie 1 / 2) : mémoire | 842 / 842 Mo | 842 / 843 Mo |
+| **au menu** : objets Unity ; maillages | 10 966 / 10 966 ; 266 / 266 | 10 961 / 10 961 ; 265 / 265 |
 
 ![Durée des images](../images/part2/images_partie2.png)
 ![Allocations et GC](../images/part2/allocations_gc.png)
@@ -88,24 +93,40 @@ Extras : fumée des canons et sons 3D passés par la même réserve ; anti-rép�
 | mémoire allouée | 104–120 Ko/s | 88–108 Ko/s |
 | passages du GC par partie | 2–3 | 2–3 |
 | temps GPU médian (OVR Metrics) | 9,8 ms | 9,7 ms |
+| `Instantiate`, total par partie | 72–80 ms | **4,4–5,1 ms** |
+| mémoire Unity en fin de partie | 1 237–1 312 Mo | 1 252–1 326 Mo |
+| **chargement** : `Instantiate` total (1 / 2 / 3) | 0,6 / 0,5 / 0,5 ms | 6,1 / 6,5 / 6,7 ms |
+| **chargement** : pire image (1 / 2 / 3) | 46 / 45 / 45 ms | 70 / 50 / 48 ms |
+| **au menu** (après la partie 1 / 2) : mémoire | 1 234 / 1 236 Mo | 1 254 / 1 257 Mo |
+| **au menu** : objets Unity ; maillages | 9 103 / 9 103 ; 71 / 71 | 9 098 / 9 098 ; 70 / 70 |
 
 ![Durée des images sur Quest](../images/part2/quest/images_partie2.png)
 ![Mémoire et maillages sur Quest](../images/part2/quest/memoire_maillages.png)
+![Créations et utilisations sur Quest](../images/part2/quest/creations_reutilisations.png)
+
+**Captures du Profiler** (enregistrements faits sur le Quest, ouverts dans l'éditeur). Deux coupes équivalentes, environ 119 Ko alloués chacune : 1,58 ms en Part 1, 1,13 ms en Part 2.
+
+![Une coupe dans le Profiler](../images/part2/quest/profiler_coupe.png)
+![Mémoire dans le Profiler](../images/part2/quest/profiler_memoire.png)
 
 ### Lecture
 
 - **Ce que le pooling change** : plus aucun fruit, bombe, jus ou explosion créé en partie, un coût maximal d'`Instantiate` divisé par 1,5 à 3, et une centaine de maillages de moins gardés en mémoire à la fin d'une partie.
-- **Ce qu'il ne change pas ici** : la fluidité moyenne (les deux versions tiennent déjà 72 et 90 i/s) et le nombre de passages du GC. Une soixantaine d'objets par minute, c'est trop peu pour peser sur ces deux indicateurs.
+- **Le travail est déplacé** : sur Quest, `Instantiate` passe de 72–80 ms à 4–5 ms par partie, contre 6 ms de plus au chargement.
+- **Ce qu'il ne change pas ici** : la fluidité moyenne (les deux versions tiennent déjà 72 et 90 i/s) et le nombre de passages du GC. 98 % des allocations viennent des coupes (environ 120 Ko par coupe, les maillages calculés par EzySlice), que le pooling ne touche pas.
+- **Compromis** : 12 à 15 Mo de plus sur Quest en fin de partie (environ 1 %). Les objets rangés n'y sont pour rien : au menu, réserves vides, il reste 20 Mo de mémoire native en plus. Hypothèse : le système Addressables lui-même.
+- **Rien ne s'accumule** : à chaque retour au menu, exactement le même nombre d'objets et de maillages.
+- **À améliorer** : une image de 430 ms à la fin de la première partie sur Quest, dans les deux versions, absente ensuite (hypothèse : préparation des shaders de l'écran de fin) ; un stock initial pour les sons et la fumée.
 - **Non expliqué** : une image isolée de 116 ms sur Quest (partie 2), à un moment sans fruit en l'air, sans GC ni création d'objet.
 - **Première partie sur PC** : une image longue (40 et 52 ms) dans les deux versions, absente ensuite.
 
 > **Erreur de mesure corrigée.** Mes premières mesures donnaient 14 à 21 GC par partie en Part 1 et 35 à 51 en Part 2 sur PC. La cause était la **console d'erreurs des builds Development** : elle s'ouvre dès qu'une erreur est écrite, puis alloue à chaque image. La capture Profiler l'a montré (`GUI.Repaint`). En Part 1, l'erreur venait du tag `Sliceable` absent ; en Part 2, du reflet lancé sur des sabres désactivés (corrigé). Le banc coupe maintenant cette console et les deux versions ont été remesurées.
 
-**Limites** : une seule série par version ; manettes éteintes sur Quest, donc sabres non affichés (coût mesuré à part : environ 0,35 ms de GPU) ; PC sans VR.
+**Limites** : une seule série par version ; parties proches mais pas identiques (même graine, 58 à 67 objets lancés en Part 1 et 58 à 62 en Part 2 sur Quest) ; mesures du 28 décembre, avant la brume, l'effet pellicule et les effets de coupe ; manettes éteintes sur Quest, donc sabres non affichés (coût mesuré à part : environ 0,35 ms de GPU) ; PC sans VR.
 
 ### Tests séquentiels et visuels
 
-44 tests automatiques, **0 échec** (découpe selon le geste, couleur du jus, double comptage, réutilisation, remise à zéro, durée de vie, effets en rafale, teinte, maillages libérés, 3 parties, échec Addressables).
+62 vérifications automatiques, **0 échec** (découpe selon le geste, couleur du jus, double comptage, réutilisation, remise à zéro, durée de vie, effets en rafale, teinte, maillages libérés, 3 parties, échec Addressables).
 
 ![Vérifications visuelles](../images/part2/tests_visuels.png)
 

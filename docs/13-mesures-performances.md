@@ -1,6 +1,6 @@
 # 13 · Mesurer avant et après : protocole, outils et résultats
 
-> **En bref** : la Part 1 et la Part 2 sont mesurées avec **le même banc automatique**, sur le **Quest 3** (build autonome), sur **PC** et dans l'**éditeur**. Le banc joue seul trois parties identiques (même difficulté, même graine aléatoire, mêmes coupes), revient au menu entre elles et enregistre chaque image dans un CSV. Les résultats chiffrés sont dans [le rendu de la Part 2](tp/rendu-part2.md).
+> **En bref** : la Part 1 et la Part 2 sont mesurées avec **le même banc automatique**, sur le **Quest 3** (build autonome), sur **PC** et dans l'**éditeur**. Le banc joue seul trois parties (même difficulté, même graine aléatoire, même façon de couper), revient au menu entre elles et enregistre chaque image dans un CSV. Les résultats chiffrés sont dans [le rendu de la Part 2](tp/rendu-part2.md).
 
 [← Retour au README](../README.md)
 
@@ -19,9 +19,9 @@
 
 ## Pourquoi un banc automatique ?
 
-Pour comparer deux versions, il faut **la même séquence de jeu**. À la main, deux parties ne sont jamais identiques : nombre de fruits coupés, bombes touchées, moments des coupes. Le banc rejoue exactement la même chose :
+Pour comparer deux versions, il faut **la même séquence de jeu**. À la main, deux parties ne sont jamais identiques : nombre de fruits coupés, bombes touchées, moments des coupes. Le banc rejoue une partie très proche à chaque fois :
 
-- difficulté **Normal**, **graine aléatoire fixe** (mêmes fruits, mêmes canons, mêmes instants) ;
+- difficulté **Normal**, **graine aléatoire fixe** : les deux versions ne tirent pas leurs nombres au hasard exactement dans le même ordre, donc les parties sont proches et pas identiques (58 à 67 objets lancés) ;
 - il coupe chaque fruit **au sommet de sa trajectoire** et **une bombe sur trois** (pour mesurer aussi les explosions) ;
 - **3 parties de 60 s**, avec un **retour au menu** entre chaque partie (Task 5.3 : la mémoire ne doit pas grandir d'une partie à l'autre).
 
@@ -68,7 +68,7 @@ Le banc n'alloue aucune mémoire pendant les parties : ses mesures vont dans des
 1. Construire les deux versions en **Development** (variables `FRUITNINJA_DEV=1` et `FRUITNINJA_ID=part1` / `part2`, voir [Builds](08-builds-et-deploiement.md)).
 2. **Quest** : installer l'APK, déposer `banc.txt` dans `/sdcard/Android/data/<id>/files/` (contenu : `etiquette=P1`, `parties=3`, `scene=Game`), lancer l'application ; les CSV apparaissent dans le même dossier.
 3. **PC** : `FruityNinjaVR.exe -banc -bancEtiquette P1 -bancScene Game_ToonScapes -bancParties 3` ; les CSV sont dans `%USERPROFILE%\AppData\LocalLow\MiniProjetIRV\<nom du produit>`.
-4. Les fichiers `.raw` s'ouvrent dans le Profiler de Unity (*Load*).
+4. Les fichiers `.raw` s'ouvrent dans le Profiler de Unity (*Load*). Pour comparer deux coupes, en choisir deux qui allouent autant de mémoire (colonne *GC Alloc*) : une banane (230 triangles) et une pastèque (40) ne donnent pas le même travail.
 
 ## Limites
 

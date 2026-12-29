@@ -129,12 +129,12 @@ public class MorceauFruit : MonoBehaviour, IReinitialisable
         var maillage = filtre.sharedMesh;
         if (maillage == null || maillage.subMeshCount < 2) return;
         var r = ReglagesSabre.Actifs;
-        float k = Mathf.InverseLerp(vitesseMin, r.vitesseEclatMax, vitesse);
+        float eclat = Mathf.Lerp(r.eclatMin, 1f, Mathf.InverseLerp(vitesseMin, r.vitesseEclatMax, vitesse));
         bloc ??= new MaterialPropertyBlock();
-        Color c = interieur * Mathf.Lerp(r.eclatMin, 1f, k);
+        Color c = interieur * eclat;
         c.a = 1f;
         bloc.SetColor(IdCouleur, c);
-        bloc.SetColor(IdEmission, interieur * (r.eclatEmission * k));
+        bloc.SetColor(IdEmission, interieur * (r.eclatEmission * eclat));   // jamais 0 : une face dos à la lune serait noire
         rendu.SetPropertyBlock(bloc, maillage.subMeshCount - 1);
 
         if (vitesse < r.vitesseFeu || r.materiauFeu == null) return;

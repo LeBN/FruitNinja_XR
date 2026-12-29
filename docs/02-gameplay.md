@@ -236,7 +236,7 @@ flowchart TD
 - **Coupe nette** : de 1,7 m/s (banane) à 3,5 m/s (avocat). Masses, sections et énergies sont des **ordres de grandeur choisis**, pas des mesures.
 - **Rebond** : le fruit repart à peu près à la vitesse de la lame, sans être catapulté. Il attend que la lame touche vraiment le modèle (la zone de contact, elle, est plus large que le fruit, pour couper facilement). Le son dépend de la matière : mou, ferme, coque ou métal.
 - **Fruit pris** : il subit la pesanteur moins l'accélération de la lame, comparée à la résistance de sa chair. Il est entaillé pour de vrai (`Entaille`) : ses deux moitiés s'entrouvrent et la chair, lumineuse, n'apparaît que là où la lame est déjà passée.
-- **Selon la vitesse** : intérieur de plus en plus lumineux jusqu'à 10 m/s, grande flamme rouge au milieu de la face au-dessus de 7 m/s, traînée en croissant et vent de 6 à 14 m/s à la pointe (voir [Rendu](04-rendu-et-shaders.md#la-flamme-et-la-traînée) et [Audio](06-audio.md#le-vent-de-la-lame)).
+- **Selon la vitesse** : intérieur plus sombre que la peau pour une coupe lente, de plus en plus lumineux jusqu'à 10 m/s, grande flamme rouge au milieu de la face au-dessus de 7 m/s, traînée en croissant et vent de 6 à 14 m/s à la pointe (voir [Rendu](04-rendu-et-shaders.md#la-flamme-et-la-traînée) et [Audio](06-audio.md#le-vent-de-la-lame)).
 
 Tout se règle dans `Resources/ReglagesSabre`, sans toucher au code.
 

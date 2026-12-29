@@ -43,7 +43,7 @@ public class ReglagesSabre : ScriptableObject
     [Header("Effets selon la vitesse (m/s, au contact)")]
     [Tooltip("Vitesse où l'intérieur atteint sa luminosité maximale.")] public float vitesseEclatMax = 10f;
     [Tooltip("Luminosité de l'intérieur pour une coupe lente (1 = couleur extérieure).")] public float eclatMin = 0.45f;
-    [Tooltip("Lumière propre ajoutée à la vitesse maximale.")] public float eclatEmission = 0.75f;
+    [Tooltip("Lumière propre de la chair à la vitesse maximale ; une coupe lente en garde la part « eclatMin ».")] public float eclatEmission = 0.75f;
     [Tooltip("Au-delà, les bords coupés prennent feu.")] public float vitesseFeu = 7f;
     public float dureeFeu = 1.6f;
     [Tooltip("Vitesse de la pointe où la lame commence à siffler (son et traînée), puis est à son maximum.")]

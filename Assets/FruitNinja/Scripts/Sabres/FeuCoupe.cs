@@ -1,16 +1,18 @@
 using UnityEngine;
 
 /// <summary>
-/// Grande flamme rouge au milieu de la face de coupe d'un morceau. Un seul rectangle, tourné vers le joueur et
-/// toujours droit : le shader FruitNinja/FeuCoupe y dessine la flamme, qui monte vers le haut du monde.
+/// Grande flamme rouge au milieu de la face de coupe d'un morceau. Un seul rectangle, tourné vers le joueur : le shader
+/// FruitNinja/FeuCoupe y joue une simulation de feu, qui monte vers le haut du monde et se couche quand le morceau vole.
 /// </summary>
 public class FeuCoupe : MonoBehaviour
 {
-    static readonly int IdForce = Shader.PropertyToID("_Force"), IdGraine = Shader.PropertyToID("_Graine"), IdRayon = Shader.PropertyToID("_Rayon");
+    static readonly int IdForce = Shader.PropertyToID("_Force"), IdGraine = Shader.PropertyToID("_Graine"), IdRayon = Shader.PropertyToID("_Rayon"), IdVent = Shader.PropertyToID("_Vent");
     static Mesh rectangle;
 
     MeshRenderer rendu;
     MaterialPropertyBlock bloc;
+    Rigidbody morceau;
+    Vector3 vent;
     float force, duree, age, graine, rayon;
 
     public static FeuCoupe Creer(Transform morceau, Material mat)
@@ -36,6 +38,7 @@ public class FeuCoupe : MonoBehaviour
         var f = go.AddComponent<FeuCoupe>();
         f.rendu = rendu;
         f.bloc = new MaterialPropertyBlock();
+        f.morceau = morceau.GetComponent<Rigidbody>();
         go.SetActive(false);
         return f;
     }
@@ -45,7 +48,8 @@ public class FeuCoupe : MonoBehaviour
         this.force = force;
         this.duree = duree;
         age = 0f;
-        graine = Random.value * 50f;
+        graine = Random.value * 60f;
+        vent = Vector3.zero;
         transform.localPosition = face.centre;
         rayon = Mathf.Sqrt(face.largeurU * face.largeurW) * transform.lossyScale.x;
         gameObject.SetActive(true);
@@ -58,6 +62,9 @@ public class FeuCoupe : MonoBehaviour
     {
         age += Time.deltaTime;
         if (age >= duree) { gameObject.SetActive(false); return; }
+        // Le morceau avance, l'air pousse la flamme vers l'arrière, avec un léger retard
+        Vector3 cible = Vector3.ClampMagnitude(morceau.linearVelocity * -0.16f, rayon * 3f);
+        vent = Vector3.Lerp(vent, cible, Time.deltaTime * 9f);
         Appliquer();
     }
 
@@ -67,7 +74,8 @@ public class FeuCoupe : MonoBehaviour
         bloc.SetFloat(IdForce, force * Mathf.Clamp01(age / 0.08f + 0.3f) * (1f - t * t));
         bloc.SetFloat(IdGraine, graine);
         bloc.SetFloat(IdRayon, rayon);
+        bloc.SetVector(IdVent, vent);
         rendu.SetPropertyBlock(bloc);
-        rendu.bounds = new Bounds(transform.position + Vector3.up * rayon, Vector3.one * (rayon * 5f));
+        rendu.bounds = new Bounds(transform.position + Vector3.up * rayon, Vector3.one * (rayon * 9f));
     }
 }

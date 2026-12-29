@@ -21,7 +21,18 @@ public static class LanceurTests
 
     static LanceurTests()
     {
-        if (SessionState.GetBool(Cle, false)) EditorApplication.update += Tick;
+        if (!SessionState.GetBool(Cle, false)) return;
+        EditorApplication.update += Tick;
+        EditorApplication.playModeStateChanged += Arret;
+    }
+
+    // Play arrêté avant la fin : sans cela, les tests repartiraient tout seuls à la partie suivante
+    static void Arret(PlayModeStateChange etat)
+    {
+        if (etat != PlayModeStateChange.ExitingPlayMode) return;
+        SessionState.EraseBool(Cle);
+        EditorApplication.update -= Tick;
+        EditorApplication.playModeStateChanged -= Arret;
     }
 
     [MenuItem("Fruity Ninja/Tests/Pooling et Addressables")]

@@ -60,8 +60,16 @@ Unity.exe -batchmode -nographics -buildTarget Win64   -projectPath . -executeMet
 
 Le dossier de sortie est `Builds/` à côté du projet, ou celui de la variable d'environnement `FRUITNINJA_BUILDS`.
 
+> [!IMPORTANT]
+> Unity génère toujours le contenu Addressables (effets et sabres) pour la plateforme **active** de l'éditeur, pas pour celle du build demandé : un APK lancé depuis un Unity réglé sur Windows partirait sans ses effets ni ses sabres. Le menu change donc de plateforme **avant** de construire ; Unity recharge les scripts, puis le build reprend tout seul. En ligne de commande, c'est `-buildTarget` qui règle la plateforme : sans lui, le build s'arrête avec un message. Pour la même raison, passer par ce menu plutôt que par `File > Build Profiles > Build`.
+
+> [!NOTE]
+> Le SDK Meta écrit dans chaque build l'adresse locale du PC et le jeton d'accès de son serveur d'assistant (*AI Agent Bridge*). Le jeu ne s'en sert pas : une étape du même script (`SansJetonDansLeBuild`) les remplace par des valeurs neutres avant la construction.
+
 > [!TIP]
 > Le premier build Android est long (import des textures en ASTC, Gradle). Les suivants réutilisent le cache et prennent environ **3 à 10 minutes**.
+>
+> Au tout premier build lancé depuis le menu, Addressables ouvre une fenêtre *Enable Build Report* et **le build attend la réponse**. *Cancel* suffit ; *Enable* ajoute un rapport détaillé du contenu des bundles (`Library/com.unity.addressables/BuildReports`).
 
 ---
 
@@ -81,7 +89,7 @@ Le dossier de sortie est `Builds/` à côté du projet, ou celui de la variable 
 
 ## Installeur Windows
 
-Plutôt qu'un ZIP à décompresser, la version PC est aussi livrée en **installeur** : un seul `.exe` (≈ 200 Mo, contre 280 Mo pour le ZIP) qui installe le jeu, crée les raccourcis et s'ajoute aux *Programmes installés* de Windows pour pouvoir le désinstaller proprement.
+Plutôt qu'un ZIP à décompresser, la version PC est aussi livrée en **installeur** : un seul `.exe` (≈ 230 Mo, contre 320 Mo pour le ZIP) qui installe le jeu, crée les raccourcis et s'ajoute aux *Programmes installés* de Windows pour pouvoir le désinstaller proprement.
 
 Il est construit avec **[Inno Setup 6](https://jrsoftware.org/isinfo.php)** (gratuit, standard pour les jeux Windows), à partir du dossier `Installeur/` du dépôt :
 
@@ -103,7 +111,7 @@ Pour le reconstruire après un nouveau build Windows :
 
 ```powershell
 & "A:\Apps\InnoSetup6\ISCC.exe" Installeur\FruityNinjaVR.iss `
-  /DSource="A:\Builds\FruitNinjaVR\Windows_PCVR" /DVersion=1.0.0 /DPartie=Part1 `
+  /DSource="A:\Builds\FruitNinjaVR\Windows_PCVR" /DVersion=2.0.0 /DPartie=Part2 `
   /O"A:\Builds\FruitNinjaVR"
 ```
 

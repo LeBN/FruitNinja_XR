@@ -105,8 +105,8 @@ Puis, dans **Unity Hub** : *Add project from disk* → le dossier cloné → Uni
 
 | Version | Où | Détails |
 |---|---|---|
-| Windows PCVR | `File > Build Profiles > Windows` | [Builds et déploiement](docs/08-builds-et-deploiement.md#build-windows-pcvr) |
-| Meta Quest (APK) | `File > Build Profiles > Android` | [Builds et déploiement](docs/08-builds-et-deploiement.md#build-android-pour-meta-quest) |
+| Windows PCVR | menu `Fruity Ninja > Builds > Windows PCVR` | [Builds et déploiement](docs/08-builds-et-deploiement.md#build-windows-pcvr) |
+| Meta Quest (APK) | menu `Fruity Ninja > Builds > Meta Quest (APK)` | [Builds et déploiement](docs/08-builds-et-deploiement.md#build-android-pour-meta-quest) |
 
 ---
 

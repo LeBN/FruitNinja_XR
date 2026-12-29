@@ -1,11 +1,9 @@
 using UnityEngine;
 
 /// <summary>
-/// Choix des effets selon la plateforme du build :
-/// - build Android (Meta Quest autonome) -> variante "Quest" (allégée) ;
-/// - build Windows (PCVR) et éditeur en cible Windows -> variante "PCVR".
-/// Le symbole UNITY_ANDROID dépend de la cible de build active : chaque build utilise
-/// donc automatiquement la version prévue, y compris dans l'éditeur.
+/// Dit si le code est compilé pour le Quest (symbole UNITY_ANDROID : dans l'éditeur, c'est la plateforme active).
+/// Sert au décor par défaut et au nombre d'étincelles de START. Les effets et les sabres sont choisis autrement,
+/// au lancement et par leur adresse (ChargeurEffets, ChargeurSabres) : Pick n'est plus que le repli du sabre.
 /// </summary>
 public static class PlatformFx
 {

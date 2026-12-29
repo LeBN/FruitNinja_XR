@@ -78,7 +78,12 @@ public class Texte3D : MonoBehaviour
         for (int i = 0; i < info.characterCount; i++)
         {
             var c = info.characterInfo[i];
-            if (!c.isVisible || !alphabet.TryGetValue(c.character, out Lettre l)) continue;
+            if (!c.isVisible) continue;
+            if (!alphabet.TryGetValue(c.character, out Lettre l))
+            {
+                Debug.LogWarning($"[Interface 3D] « {c.character} » n'a pas de modèle dans Lettres.obj : il ne s'affiche pas", this);
+                continue;
+            }
             float taille = c.scale * c.fontAsset.faceInfo.pointSize;
             var origine = new Vector3(c.origin, c.baseLine, 0f);
             Color32 teinte = ((Color)c.color).linear;

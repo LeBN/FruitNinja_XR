@@ -1,6 +1,6 @@
 # 5. Effets multiplateforme (PCVR et Quest)
 
-> **En bref** : chaque effet de particules existe en **deux prefabs**, une version **PCVR** complète et une version **Quest** allégée. Le jeu choisit automatiquement la bonne **au moment de la compilation**, selon la plateforme du build.
+> **En bref** : chaque effet de particules existe en **deux prefabs**, une version **PCVR** complète et une version **Quest** allégée. Chaque build ne contient que la sienne, et le jeu la charge au lancement par son adresse (Part 2, [Addressables](12-addressables.md)).
 
 [← Rendu et shaders](04-rendu-et-shaders.md) · [README](../README.md) · Suivant : [Audio →](06-audio.md)
 
@@ -71,39 +71,22 @@ Le plus important est que l'effet reste **lisible** : on voit toujours l'éclabo
 
 ## Comment le bon effet est choisi
 
-Le sabre (`SwordSlicer`) a deux emplacements par effet :
+Trois moments, trois mécanismes (détails dans le [document 12](12-addressables.md)) :
 
-```csharp
-public GameObject fruitJuiceFXPrefab;       // version PCVR
-public GameObject fruitJuiceFXPrefabQuest;  // version Quest
-```
+1. **Au build**, `ConstructionBuilds` n'inclut que le groupe Addressables de la plateforme (`FX_PCVR` ou `FX_Quest`) : l'autre variante n'est même pas dans l'application.
+2. **Au lancement de la scène**, `ChargeurEffets` demande la variante de la plateforme par son adresse (`FX/Jus/Quest`, `FX/Explosion/PCVR`…) :
 
-Au moment de la coupe, il demande à `PlatformFx` lequel utiliser :
+   ```csharp
+   public static string Variante => Application.platform == RuntimePlatform.Android ? "Quest" : "PCVR";
+   ```
 
-```csharp
-public static class PlatformFx
-{
-#if UNITY_ANDROID
-    public const bool IsQuest = true;
-#else
-    public const bool IsQuest = false;
-#endif
+3. **Pendant la partie**, le sabre joue l'effet avec `EffetsJeu.Jouer(...)` : il ne sait pas quelle variante c'est. Si le chargement a échoué, l'appel est ignoré et le jeu continue sans l'effet.
 
-    public static GameObject Pick(GameObject pcvr, GameObject quest)
-    {
-        if (IsQuest && quest != null) return quest;
-        return pcvr != null ? pcvr : quest;   // repli : jamais d'effet manquant
-    }
-}
-```
-
-- `UNITY_ANDROID` est un **symbole de compilation** défini par Unity quand la cible est Android. Le choix est donc fait **une fois, à la compilation** : aucun test au lancement, aucun coût.
-- **Dans l'éditeur aussi** : passer la cible de build sur Android affiche directement les effets Quest, ce qui est pratique pour comparer.
-- **Repli** : s'il manque la version Quest, on prend la version PC plutôt que de ne rien afficher.
-- **Contrôle** : au lancement, chaque sabre écrit dans le log la variante utilisée (`[FX] … variante Quest`).
+- **Contrôle** : au lancement, le journal du jeu écrit la variante chargée (`[Addressables] effets Quest : FX_Fruit_Jus_Quest + …`).
+- **Dans l'éditeur**, `Application.platform` vaut `WindowsEditor` : on voit toujours les effets et les sabres **du PC**, même avec Android comme plateforme active. Pour regarder la version Quest, ouvrir la galerie de debug (`Debug_Fruits`) : ses boutons d'effets jouent les deux variantes côte à côte.
 
 > [!NOTE]
-> Le même `PlatformFx.IsQuest` sert ailleurs : décor par défaut (`Parametres.HighPoly`).
+> En Part 1, le choix se faisait **à la compilation** avec `PlatformFx` (`#if UNITY_ANDROID`), et les deux variantes partaient dans les deux builds. `PlatformFx.IsQuest` sert encore pour deux petites choses : le décor par défaut (`Parametres.HighPoly`) et le nombre d'étincelles à l'apparition de START (24 sur Quest, 48 sur PC). Comme il suit la plateforme **active** de l'éditeur, ces deux-là changent dès qu'on passe sur Android.
 
 ---
 
@@ -128,8 +111,9 @@ Il est commun aux deux versions, compatible Single Pass Instanced, et ne fait qu
 2. Dans la copie, **retirer** les couches les plus grandes et les plus transparentes, puis **réduire** les bursts, la durée de vie et le nombre maximal de particules.
 3. **Couper** le module Noise, les lumières et les collisions.
 4. Sur les textures utilisées, régler la **taille max et le format pour Android** (onglet de la plateforme dans l'import).
-5. Ajouter les **deux emplacements** dans le script qui déclenche l'effet, et instancier via `PlatformFx.Pick(pcvr, quest)`.
-6. **Mesurer dans le casque** (voir ci-dessous).
+5. Cocher **Addressable** sur les deux prefabs, donner une adresse par variante (`FX/MonEffet/PCVR`, `FX/MonEffet/Quest`) et ranger chacun dans le groupe de sa plateforme (`FX_PCVR`, `FX_Quest`).
+6. Ajouter l'effet à `EffetsJeu.Type` (et agrandir le tableau `prefabs`), le charger dans `ChargeurEffets` comme le jus, puis le déclencher avec `EffetsJeu.Jouer(...)`.
+7. **Mesurer dans le casque** (voir ci-dessous).
 
 ---
 

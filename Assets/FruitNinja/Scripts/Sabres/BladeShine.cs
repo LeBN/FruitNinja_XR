@@ -30,7 +30,7 @@ public class BladeShine : MonoBehaviour
         SetProgress(-1f);
     }
 
-    /// <summary>Lance un balayage de la garde à la pointe en <paramref name="duration"/> secondes.</summary>
+    /// <summary>Lance un balayage du bout de la poignée à la pointe en <paramref name="duration"/> secondes.</summary>
     public void Play(float duration)
     {
         // Manette éteinte : son sabre est désactivé, il n'y a pas de lame à animer (et Unity refuse la coroutine)

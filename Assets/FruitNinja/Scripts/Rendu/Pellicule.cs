@@ -38,7 +38,12 @@ public class Pellicule : MonoBehaviour
         Shader.SetGlobalVector(IdNoir, Vector4.zero);
     }
 
-    void OnValidate() { if (isActiveAndEnabled) Appliquer(); }
+    void OnValidate()
+    {
+        if (!isActiveAndEnabled) return;
+        Appliquer();
+        if (TryGetComponent(out Brume brume) && brume.isActiveAndEnabled) brume.Appliquer();     // la couleur du brouillard des fruits en dépend
+    }
 
     public void Appliquer()
     {

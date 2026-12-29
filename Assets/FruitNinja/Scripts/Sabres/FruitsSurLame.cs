@@ -86,13 +86,13 @@ public class FruitsSurLame : MonoBehaviour
             if (p.entame >= 1f)
             {
                 prises.RemoveAt(i);
-                Liberer(p, geste.Vitesse(p.place));
+                Liberer(p, geste.Vitesse(p.place), RotationLame());
                 sabre.FinirCoupe(p.objet.gameObject, Vector3.Lerp(geste.Debut.position, geste.Fin.position, p.place), geste.Vitesse(p.place).magnitude);
             }
             else if (lache)
             {
                 prises.RemoveAt(i);
-                Liberer(p, Vector3.ClampMagnitude(p.vLisse, 14f));
+                Liberer(p, Vector3.ClampMagnitude(p.vLisse, 14f), RotationLame());
                 sabre.Ignorer(p.objet.gameObject, 0.25f);
             }
         }
@@ -127,12 +127,19 @@ public class FruitsSurLame : MonoBehaviour
         }
     }
 
-    static void Liberer(Prise p, Vector3 vitesse)
+    // Le fruit tournait avec la lame : il part avec cette rotation, limitée pour que le geste reste lisible
+    Vector3 RotationLame()
+    {
+        Vector3 lame = geste.Fin.position - geste.Debut.position;
+        return Vector3.ClampMagnitude(Vector3.Cross(lame, geste.VitesseFin - geste.VitesseDebut) / Mathf.Max(lame.sqrMagnitude, 1e-4f), 4f);
+    }
+
+    static void Liberer(Prise p, Vector3 vitesse, Vector3 rotation)
     {
         p.objet.Relancer();
         p.corps.isKinematic = false;
         p.corps.linearVelocity = vitesse;
-        p.corps.angularVelocity = Random.insideUnitSphere * 2f;
+        p.corps.angularVelocity = rotation;
     }
 
     /// <summary>Retire un objet de la lame sans le lancer (coupé par l'autre sabre).</summary>
@@ -144,7 +151,7 @@ public class FruitsSurLame : MonoBehaviour
     {
         Application.onBeforeRender -= Poser;
         // Manette éteinte : les fruits retombent
-        foreach (var p in prises) if (p.objet != null && p.objet.Coince) Liberer(p, Vector3.zero);
+        foreach (var p in prises) if (p.objet != null && p.objet.Coince) Liberer(p, Vector3.zero, Vector3.zero);
         prises.Clear();
     }
 }

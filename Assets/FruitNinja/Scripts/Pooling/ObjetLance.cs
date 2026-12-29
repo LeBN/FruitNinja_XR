@@ -13,7 +13,7 @@ public class ObjetLance : MonoBehaviour, IReinitialisable
     public enum Etat { EnVol, Coupe, Explose, Sorti }
 
     public Type type = Type.Fruit;
-    [Tooltip("Points gagnés (fruit, bonus) ou perdus (bombe) quand l'objet est résolu.")]
+    [Tooltip("Points gagnés quand un sabre coupe cet objet. Sans effet sur une bombe : sa pénalité est bombPenalty, sur les sabres.")]
     public int valeur = 1;
     [Tooltip("Durée de vie après le lancer (s), comme en Part 1.")]
     public float dureeVie = 1.5f;

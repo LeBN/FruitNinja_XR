@@ -28,6 +28,7 @@ public class CouleursJus : ScriptableObject
     {
         if (table == null) table = Resources.Load<CouleursJus>(Nom);
         couleur = Color.white;
+        if (table == null) Debug.LogWarning($"[Sabres] Resources/{Nom} introuvable : jus blanc pour tous les fruits");
         if (table == null || maillage == null) return false;
         foreach (var e in table.fruits)
             if (e.maillage == maillage) { couleur = e.couleur; return true; }

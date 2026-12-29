@@ -18,7 +18,7 @@ public class ReglagesSabre : ScriptableObject
         [Tooltip("Masse réelle (kg).")] public float masse;
         [Tooltip("Surface tranchée (cm²).")] public float section;
         [Tooltip("Énergie pour trancher 1 m² (J/m²).")] public float energie;
-        [Tooltip("Part de la vitesse rendue au rebond (0 = mou, 1 = parfaitement élastique).")] [Range(0, 1)] public float rebond;
+        [Tooltip("Élasticité du choc (0 = mou, 1 = parfaitement élastique). Effet discret : le jeu n'en rend que 15 % (PhysiqueCoupe.Rebondir), pour que le fruit ne parte pas tout seul.")] [Range(0, 1)] public float rebond;
         public Son son;
 
         public float SectionM2 => section * 1e-4f;
@@ -68,7 +68,11 @@ public class ReglagesSabre : ScriptableObject
         get
         {
             if (actifs == null) actifs = Resources.Load<ReglagesSabre>("ReglagesSabre");
-            if (actifs == null) actifs = CreateInstance<ReglagesSabre>();
+            if (actifs == null)
+            {
+                actifs = CreateInstance<ReglagesSabre>();
+                Debug.LogWarning("[Sabres] Resources/ReglagesSabre introuvable : ni traînée, ni flamme, ni bruits de choc");
+            }
             return actifs;
         }
     }

@@ -8,18 +8,21 @@ using UnityEngine.SceneManagement;
 /// </summary>
 public static class RotationJoueur
 {
+    static bool appliquee;   // dernier choix transmis aux manettes
+
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     private static void Initialiser()
     {
         SceneManager.sceneLoaded += (_, __) => Appliquer();
-        Parametres.Change += Appliquer;
+        Parametres.Change += () => { if (Parametres.RotationContinue != appliquee) Appliquer(); };   // pas à chaque mouvement d'un curseur de volume
         Appliquer();
     }
 
     public static void Appliquer()
     {
-        bool continue_ = Parametres.RotationContinue;
-        foreach (var comp in Object.FindObjectsByType<MonoBehaviour>(FindObjectsSortMode.None))
+        bool continue_ = appliquee = Parametres.RotationContinue;
+        // Même les objets désactivés : une manette pas encore suivie est éteinte au chargement de la scène
+        foreach (var comp in Object.FindObjectsByType<MonoBehaviour>(FindObjectsInactive.Include, FindObjectsSortMode.None))
         {
             if (comp == null || comp.GetType().Name != "ControllerInputActionManager") continue;
             var prop = comp.GetType().GetProperty("smoothTurnEnabled");

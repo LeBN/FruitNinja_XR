@@ -90,6 +90,8 @@ public class GameManager : MonoBehaviour
 
     }
 
+    private bool boutonAAvant;
+
     void Update()
     {
         // Pas de fruit de départ tant qu'aucune difficulté n'est choisie, ni pendant la partie
@@ -103,10 +105,11 @@ public class GameManager : MonoBehaviour
 
         UnityEngine.XR.InputDevice rightHand = UnityEngine.XR.InputDevices.GetDeviceAtXRNode(UnityEngine.XR.XRNode.RightHand);
         bool buttonPressed = false;
-        if (rightHand.TryGetFeatureValue(UnityEngine.XR.CommonUsages.primaryButton, out buttonPressed) && buttonPressed)
+        if (rightHand.TryGetFeatureValue(UnityEngine.XR.CommonUsages.primaryButton, out buttonPressed) && buttonPressed && !boutonAAvant)
         {
-            RespawnStartFruit();
+            RespawnStartFruit();        // à l'appui seulement : bouton maintenu, START serait recréé à chaque image
         }
+        boutonAAvant = buttonPressed;
     }
 
     public void StartGame()

@@ -281,9 +281,26 @@ public class TestsJeu : MonoBehaviour
         yield return Frapper(lame, centre + Vector3.left * 0.5f, Vector3.right, _ => 6f, 1f, () => fruit == null);
         Verifier("Galerie : le sabre coupe", fruit == null, "tranchant à 6 m/s sur la pomme exposée");
         CapturerDepuis("galerie_coupe.png", centre, new Vector3(0f, 0.1f, -1.6f));
-        Destroy(lame.gameObject);
+        lame.gameObject.SetActive(false);
         yield return new WaitForSeconds(2f);
-        Verifier("Galerie : l'objet coupé revient sur son socle", Pomme() != null, $"pomme={Pomme() != null}");
+        var modele = Pomme();
+        Verifier("Galerie : l'objet coupé revient sur son socle", modele != null, $"pomme={modele != null}");
+
+        // Deux objets dans le même geste : aucun ne vient de la réserve, le sabre ne doit pas les confondre.
+        // À 10 m/s, la lame a quitté le second avant la fin des 0,15 s pendant lesquelles le premier est ignoré.
+        if (modele != null)
+        {
+            Vector3 haut = centre + Vector3.up * 1.2f;
+            var a = Instantiate(modele.gameObject, haut, Quaternion.identity);
+            var b = Instantiate(modele.gameObject, haut + Vector3.right * 0.55f, Quaternion.identity);
+            lame.gameObject.SetActive(true);
+            yield return null;
+            yield return Frapper(lame, a.GetComponent<Renderer>().bounds.center + Vector3.left * 0.5f, Vector3.right, _ => 10f, 0.25f, () => a == null && b == null);
+            Verifier("Galerie : deux objets coupés d'un même geste", a == null && b == null, $"premier {(a == null ? "coupé" : "entier")}, second {(b == null ? "coupé" : "entier")}, à 55 cm l'un de l'autre et à 10 m/s");
+            if (a != null) Destroy(a);
+            if (b != null) Destroy(b);
+        }
+        Destroy(lame.gameObject);
         Time.captureDeltaTime = 0f;
     }
 
@@ -444,6 +461,7 @@ public class TestsJeu : MonoBehaviour
             yield return Frapper0(s, dir, t => 5.5f - 180f * t, 0.05f, () => !o.Coince);
             float v = Vector3.Dot(rb.linearVelocity, dir);
             Verifier("Fruit pris puis arrêt sec : lancé", pris && !o.Coince && f.activeSelf && v > 1f && gm.Score == s0, $"parti à {v:0.0} m/s, score inchangé = {gm.Score == s0}");
+            Verifier("Fruit lancé : pas de rotation au hasard", rb.angularVelocity.magnitude < 0.2f, $"{rb.angularVelocity.magnitude * Mathf.Rad2Deg:0}° par seconde, pour une lame qui avance sans tourner");
             s.transform.position = loin;
             if (f.activeSelf) ReserveObjets.Rendre(f);
             yield return null;
@@ -474,6 +492,52 @@ public class TestsJeu : MonoBehaviour
             Verifier($"Bombe touchée par le {nom}", explose ? !b.activeSelf && gm.Score == s0 - s.bombPenalty : b.activeSelf && gm.Score == s0, $"active={b.activeSelf}, score {gm.Score - s0:+0;-0;0}");
             s.transform.position = loin;
             if (b.activeSelf) ReserveObjets.Rendre(b);
+            yield return null;
+        }
+
+        // Fruit touché près de la main : la garde est déjà dans sa zone de contact, le coup doit compter quand même
+        var cacahuete = lanceur.fruitPrefabs.FirstOrDefault(p => p.name.Contains("Cacahuete"));
+        foreach (var (modele, vitesse) in new[] { (pomme, 6f), (cacahuete != null ? cacahuete : pomme, 1.2f) })
+        {
+            float demi = Vector3.Distance(s.startSlicePoint.position, s.endSlicePoint.position) / 2f;
+            int comptes = 0;
+            for (int k = 0; k < 8; k++)
+            {
+                var f = Poser(modele);
+                var o = f.GetComponent<ObjetLance>();
+                var rb = f.GetComponent<Rigidbody>();
+                bool Vu() => !f.activeSelf || o.Coince || rb.linearVelocity.sqrMagnitude > 0.01f;
+                Orienter(s, Vector3.forward, dir);
+                // Centre du fruit à 4 cm de la garde ; départ décalé d'un centimètre à chaque essai
+                yield return Frapper(s, centre + Vector3.forward * (demi - 0.04f) - dir * (0.5f + k * 0.01f), dir, _ => vitesse, 1f / vitesse, Vu);
+                if (Vu()) comptes++;
+                s.transform.position = loin;
+                if (f.activeSelf) ReserveObjets.Rendre(f);
+                yield return null;
+            }
+            Verifier($"Fruit touché près de la garde ({modele.name}, {vitesse:0.0} m/s)", comptes == 8, $"{comptes} coups sur 8 ont compté");
+        }
+
+        // Trois fruits déjà sur la lame : le quatrième ne peut plus être pris, il rebondit au lieu d'être traversé
+        {
+            var f = Poser(pomme);
+            var o = f.GetComponent<ObjetLance>();
+            var rb = f.GetComponent<Rigidbody>();
+            float v = vPomme * 0.75f;
+            Orienter(s, Vector3.forward, dir);
+            yield return Frapper(s, centre - dir * 0.5f, dir, _ => v, 0.06f, () => false);       // lame lancée, encore loin du fruit
+            var pris = new List<GameObject>();
+            for (int k = 0; k < 3; k++)                  // vers la pointe, à 42 cm du quatrième : sinon ils le poussent avant la lame
+            {
+                pris.Add(ReserveObjets.Prendre(pomme, centre + Vector3.forward * 0.42f - dir * 0.6f, Quaternion.identity));
+                prises.Prendre(pris[k].GetComponent<ObjetLance>(), s.GetComponent<GesteLame>(), s.endSlicePoint.position, 0.3f, reg.Trouver(pomme));
+            }
+            int avant = prises.Nombre;
+            yield return Frapper0(s, dir, _ => v, 0.4f, () => o.Coince || rb.linearVelocity.sqrMagnitude > 0.01f);
+            Verifier("Quatrième fruit sur une lame pleine", avant == 3 && !o.Coince && Vector3.Dot(rb.linearVelocity, dir) > 0.5f, $"{avant} fruits pris, le quatrième {(o.Coince ? "aussi" : $"part à {Vector3.Dot(rb.linearVelocity, dir):0.0} m/s, après {Vector3.Dot(f.transform.position - centre, dir) * 100f:0} cm sans choc")}");
+            s.transform.position = loin;
+            foreach (var p in pris) if (p.activeSelf) ReserveObjets.Rendre(p);
+            if (f.activeSelf) ReserveObjets.Rendre(f);
             yield return null;
         }
 
@@ -510,7 +574,8 @@ public class TestsJeu : MonoBehaviour
                 yield return new WaitForSeconds(3f);
             }
         foreach (var m in FindObjectsByType<MorceauFruit>(FindObjectsSortMode.None)) ReserveObjets.Rendre(m.gameObject);
-        foreach (float vPointe in new[] { 3f, 5f, 7f, 10f, 14f })
+        Vector2 seuils = ReglagesSabre.Actifs.vitesseTrainee;       // essais autour du réglage : rien sous x, de plus en plus fort jusqu'à y
+        foreach (float vPointe in new[] { seuils.x * 0.5f, seuils.x * 0.85f, Mathf.Lerp(seuils.x, seuils.y, 0.15f), Mathf.Lerp(seuils.x, seuils.y, 0.5f), seuils.y })
         {
             // Poignée fixe, la lame tourne autour : la pointe est à 0,86 m de la main
             Vector3 main = centre + new Vector3(0f, -0.5f, 0.25f);
@@ -526,7 +591,7 @@ public class TestsJeu : MonoBehaviour
                 yield return null;
             }
             Capturer($"trainee_{vPointe:00}.png", centre);
-            Verifier($"Traînée à {vPointe:0} m/s", vPointe < 6f ? trainee.Force <= 0f && son.Volume <= 0f : trainee.Force > 0.05f && son.Volume > 0f, $"intensité {trainee.Force:0.00}, souffle volume {son.Volume:0.00} hauteur {son.Hauteur:0.00}");
+            Verifier($"Traînée à {vPointe:0} m/s", vPointe < seuils.x ? trainee.Force <= 0f && son.Volume <= 0f : trainee.Force > 0.05f && son.Volume > 0f, $"intensité {trainee.Force:0.00}, souffle volume {son.Volume:0.00} hauteur {son.Hauteur:0.00}");
         }
         s.transform.position = loin;
         yield return null;

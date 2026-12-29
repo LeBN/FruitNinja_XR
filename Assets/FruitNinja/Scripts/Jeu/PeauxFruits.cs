@@ -29,7 +29,8 @@ public class PeauxFruits : ScriptableObject
     {
         if (!Decor.Detaille || !fruit.TryGetComponent(out Renderer rendu) || !fruit.TryGetComponent(out MeshFilter filtre)) return;
         if (table == null) table = Resources.Load<PeauxFruits>(Nom);
-        if (table == null || rendu.sharedMaterial != table.origine) return;
+        if (table == null) { Debug.LogWarning($"[Fruits] Resources/{Nom} introuvable : les fruits gardent leur peau d'origine"); return; }
+        if (rendu.sharedMaterial != table.origine) return;
         foreach (var e in table.fruits)
             if (e.maillage == filtre.sharedMesh) { rendu.sharedMaterial = e.peau; return; }
     }

@@ -1,5 +1,5 @@
 // Reflet lumineux qui parcourt la lame : bande blanche (dans la largeur) qui glisse
-// de la garde à la pointe. Passe additive ajoutée en second matériau sur le sabre.
+// du bout de la poignée à la pointe. Passe additive ajoutée en second matériau sur le sabre.
 // Compatible Single Pass Instanced (macros stéréo).
 Shader "FruitNinja/BladeShine"
 {
@@ -8,8 +8,8 @@ Shader "FruitNinja/BladeShine"
         _Color ("Couleur", Color) = (1, 1, 1, 1)
         _Intensity ("Intensité", Float) = 3
         _BladeAxis ("Axe de la lame (espace objet)", Vector) = (0, 1, 0, 0)
-        _BladeStart ("Début de lame (garde)", Float) = 0
-        _BladeEnd ("Fin de lame (pointe)", Float) = 1
+        _BladeStart ("Début du balayage (bout de la poignée)", Float) = 0
+        _BladeEnd ("Fin du balayage (pointe)", Float) = 1
         _BandWidth ("Largeur de la bande", Float) = 0.05
         _Progress ("Progression (0-1, <0 = caché)", Float) = -1
     }

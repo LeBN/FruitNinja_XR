@@ -132,7 +132,7 @@ Les scripts sont dans `Assets/FruitNinja/Scripts/`, rangés par domaine : `Jeu`,
 
 | Script | Rôle |
 |---|---|
-| `PlatformFx` | choisit la version PCVR ou Quest d'un effet |
+| `PlatformFx` | dit si le code est compilé pour le Quest (décor par défaut, nombre d'étincelles de START) |
 | `PenaltyPopup` | le « -3 » rouge qui flotte au-dessus d'une bombe |
 | `BladeShine` | le reflet lumineux qui parcourt la lame au départ |
 | `SonSpatial` | joue un son **en 3D** à l'endroit où il se produit |

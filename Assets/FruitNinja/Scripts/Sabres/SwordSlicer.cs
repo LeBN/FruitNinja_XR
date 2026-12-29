@@ -91,6 +91,7 @@ public class SwordSlicer : MonoBehaviour
     }
 
     static readonly RaycastHit[] touches = new RaycastHit[16];
+    static readonly Collider[] surLaGarde = new Collider[8];
     static readonly HashSet<int> vusCetteImage = new HashSet<int>();
 
     /// <summary>
@@ -107,13 +108,18 @@ public class SwordSlicer : MonoBehaviour
             geste.Pose(i / (float)pas, out Vector3 debut, out Vector3 fin);
             Vector3 axe = fin - debut;
             int n = Physics.RaycastNonAlloc(debut, axe.normalized, touches, axe.magnitude, sliceableLayer);
-            for (int k = 0; k < n; k++)
-            {
-                GameObject cible = touches[k].collider.gameObject;
-                if (!cible.activeInHierarchy || vusCetteImage.Contains(cible.GetInstanceID())) continue;
-                if (Toucher(cible, touches[k].collider, touches[k].point, debut, fin)) vusCetteImage.Add(cible.GetInstanceID());
-            }
+            for (int k = 0; k < n; k++) Essayer(touches[k].collider, touches[k].point, debut, fin);
+            // Un rayon ne voit pas une sphère dont il part de l'intérieur : près de la main, la garde est déjà dans la zone du fruit
+            n = Physics.OverlapSphereNonAlloc(debut, 0.001f, surLaGarde, sliceableLayer);
+            for (int k = 0; k < n; k++) Essayer(surLaGarde[k], debut, debut, fin);
         }
+    }
+
+    void Essayer(Collider zone, Vector3 contact, Vector3 debut, Vector3 fin)
+    {
+        GameObject cible = zone.gameObject;
+        if (!cible.activeInHierarchy || vusCetteImage.Contains(cible.GetInstanceID())) return;
+        if (Toucher(cible, zone, contact, debut, fin)) vusCetteImage.Add(cible.GetInstanceID());
     }
 
     // La zone de contact est plus large que le fruit, pour couper facilement. Un rebond ou une lame prise doivent
@@ -163,10 +169,14 @@ public class SwordSlicer : MonoBehaviour
 
         if (res.issue == PhysiqueCoupe.Issue.Coince && !bombe && !menu)
         {
-            if (lance.Coince || !prises.Prendre(lance, geste, contact, res.entame, matiere)) return true;
-            SonSpatial.Jouer(r.lamePrise, contact, r.volumeRebond);
-            Vibrations.EnvoyerA(manette, 0.5f, 0.06f);
-            return true;
+            if (lance.Coince) return true;
+            if (prises.Prendre(lance, geste, contact, res.entame, matiere))
+            {
+                SonSpatial.Jouer(r.lamePrise, contact, r.volumeRebond);
+                Vibrations.EnvoyerA(manette, 0.5f, 0.06f);
+                return true;
+            }
+            // Déjà trois fruits sur la lame : celui-ci rebondit
         }
 
         Vector3 surLame = geste.Debut.position + Vector3.Project(contact - geste.Debut.position, geste.Axe);
@@ -195,9 +205,10 @@ public class SwordSlicer : MonoBehaviour
         ignoreJusqua[Cle(cible)] = Time.time + duree;
     }
 
-    // Une instance de la réserve ressert pour plusieurs fruits : c'est le lancer qui compte, pas l'instance
+    // Une instance de la réserve ressert pour plusieurs fruits : c'est le lancer qui compte, pas l'instance.
+    // Sans lancer (galerie de debug), le numéro reste à 0 pour tous : c'est l'instance qui les distingue.
     private static long Cle(GameObject cible) =>
-        cible.TryGetComponent(out ObjetLance l) ? (1L << 40) + l.NumeroLancer : cible.GetInstanceID();
+        cible.TryGetComponent(out ObjetLance l) && l.NumeroLancer > 0 ? (1L << 40) + l.NumeroLancer : cible.GetInstanceID();
 
     /// <summary>Fruit pris sur la lame, finalement tranché par l'accélération du sabre.</summary>
     public void FinirCoupe(GameObject cible, Vector3 contact, float vitesse)
@@ -301,7 +312,11 @@ public class SwordSlicer : MonoBehaviour
         SlicedHull hull = target.Slice(contactPoint, normale, crossSectionMaterial);
         // Collider plus large que le maillage : le plan peut passer à côté. Même angle, mais par le centre du fruit.
         if (hull == null && target.TryGetComponent(out Renderer r)) hull = target.Slice(r.bounds.center, normale, crossSectionMaterial);
-        if (hull == null) return false;
+        if (hull == null)
+        {
+            Debug.LogWarning($"[Sabres] {target.name} : aucune moitié calculée. Modèle importé sans « Read/Write » ?");
+            return false;
+        }
 
         Rigidbody originalRb = target.GetComponent<Rigidbody>();
         Vector3 originalVelocity = originalRb ? originalRb.linearVelocity : Vector3.zero;

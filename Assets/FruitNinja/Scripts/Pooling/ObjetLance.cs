@@ -33,7 +33,7 @@ public class ObjetLance : MonoBehaviour, IReinitialisable
     float minuteur;
     float altitudeDepart;
     bool gereParReserve;
-    Material[] materiauxCoupe;
+    Material[] materiauxOrigine, materiauxCoupe;
 
     void Awake() => PeauxFruits.Habiller(gameObject);
 
@@ -87,14 +87,13 @@ public class ObjetLance : MonoBehaviour, IReinitialisable
     /// <summary>Matériaux des morceaux (ceux du fruit + la face de coupe), calculés une seule fois.</summary>
     public Material[] MateriauxCoupe(Material faceCoupe, int sousMaillages)
     {
-        if (materiauxCoupe != null) return materiauxCoupe;
-        var origine = GetComponent<Renderer>().sharedMaterials;
-        if (sousMaillages <= origine.Length) materiauxCoupe = origine;
-        else
+        materiauxOrigine ??= GetComponent<Renderer>().sharedMaterials;
+        if (sousMaillages <= materiauxOrigine.Length) return materiauxOrigine;   // coupe rasante : EzySlice n'a pas fait de face
+        if (materiauxCoupe == null)
         {
-            materiauxCoupe = new Material[origine.Length + 1];
-            System.Array.Copy(origine, materiauxCoupe, origine.Length);
-            materiauxCoupe[origine.Length] = faceCoupe;
+            materiauxCoupe = new Material[materiauxOrigine.Length + 1];
+            System.Array.Copy(materiauxOrigine, materiauxCoupe, materiauxOrigine.Length);
+            materiauxCoupe[materiauxOrigine.Length] = faceCoupe;
         }
         return materiauxCoupe;
     }

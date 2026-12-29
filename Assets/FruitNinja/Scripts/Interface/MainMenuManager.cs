@@ -7,8 +7,6 @@ using UnityEngine.SceneManagement;
 /// </summary>
 public class MainMenuManager : MonoBehaviour
 {
-    [Tooltip("Nom de la scène de jeu (doit être dans les Build Profiles / Build Settings).")]
-    public string gameSceneName = "Game";
     [Tooltip("Scène de debug (affichage des fruits), ouverte depuis les Paramètres.")]
     public string debugSceneName = "Debug_Fruits";
 

@@ -27,6 +27,7 @@ public static class LanceurTests
     [MenuItem("Fruity Ninja/Tests/Pooling et Addressables")]
     public static void Lancer()
     {
+        if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;   // sinon la scène en cours serait perdue
         var args = Environment.GetCommandLineArgs();
         int i = Array.IndexOf(args, "-testsCaptures");
         string dossier = i >= 0 && i + 1 < args.Length ? args[i + 1] : Path.Combine(Directory.GetParent(Application.dataPath).FullName, "Builds", "Tests");

@@ -142,11 +142,11 @@ La scène `Debug_Fruits` permet de **tester toutes les fonctionnalités** du jeu
 
 | Zone | Contenu |
 |---|---|
-| Galerie (à droite) | 13 socles en arc : les 10 fruits, la bombe, la pomme d'or, le fruit Start. Les objets, agrandis, tournent lentement ; on peut les couper, ils réapparaissent ensuite (`SocleDebug`). |
+| Galerie (à droite) | 13 socles en arc : les 10 fruits, la bombe, la pomme d'or, le fruit Start. Les objets, agrandis, tournent lentement ; on peut les couper avec le sabre du jeu (main droite), ils réapparaissent ensuite (`SocleDebug`). |
 | Devant | deux canons, et deux points d'effets **PC** et **Quest** côte à côte pour comparer les deux versions d'un effet |
 | À gauche | la planche du classement, et le grand panneau à onglets |
 
-Le panneau (`GalerieDebug`) a cinq onglets :
+Le panneau (`GalerieDebug`) a six onglets :
 
 | Onglet | Tests |
 |---|---|
@@ -155,6 +155,7 @@ Le panneau (`GalerieDebug`) a cinq onglets :
 | Sons | chaque effet sonore, musiques, ambiance, vibrations légère / moyenne / forte |
 | Pomme d'or | 9 curseurs (teinte, intensité, contraste, lumière minimale, bords, reflet de la lune, netteté), reflet low / high poly, valeurs affichées pour les reporter ensuite |
 | Partie | ajouter des scores, remplir ou effacer le classement, remettre les socles, charger chaque scène |
+| Réserves | compteurs des réserves d'objets et état des chargements en direct, recharger les effets, simuler un échec de chargement |
 
 Les réglages de la pomme d'or modifient le matériau en direct ; ses valeurs d'origine sont restaurées en quittant la scène.
 

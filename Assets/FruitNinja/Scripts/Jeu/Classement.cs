@@ -61,4 +61,9 @@ public static class Classement
         DernierId = -1;
         Change?.Invoke();
     }
+
+    // Le premier DateTime.Now lit le fuseau horaire : 200 à 500 ms sur Android, une seule fois.
+    // Fait au lancement, il ne fige plus l'image quand le premier score est enregistré.
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+    private static void PreparerDate() => _ = DateTime.Now;
 }

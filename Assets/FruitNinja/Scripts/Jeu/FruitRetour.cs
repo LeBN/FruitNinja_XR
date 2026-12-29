@@ -8,13 +8,14 @@ using UnityEngine.SceneManagement;
 /// </summary>
 public class FruitRetour : MonoBehaviour
 {
-    public string sceneMenu = "MainMenu";
     [Tooltip("Délai avant le changement de scène, pour voir les morceaux tomber (s).")]
     public float delai = 0.7f;
     [Tooltip("Étiquette « RETOUR » affichée au-dessus du fruit.")]
     public GameObject etiquette;
 
     private bool coupe;
+
+    private void Awake() => PeauxFruits.Habiller(gameObject);
 
     /// <summary>Appelé par SwordSlicer quand la lame coupe ce fruit.</summary>
     public void OnSliced()

@@ -94,7 +94,7 @@ Dix points de lancement (`Lanceur_01` à `Lanceur_10`) sont placés devant le jo
 Quand le spawner veut lancer un fruit depuis un lanceur :
 
 1. **Apparition** : le canon surgit du sol avec une animation de **ressort** (« boing »), dans un nuage de fumée et avec un son.
-2. **Tir** : après 0,22 s, le fruit part de la **bouche du canon**, avec un « pop », un petit recul et une bouffée de fumée.
+2. **Tir** : après 0,18 s, le fruit part de la **bouche du canon**, avec un « pop » et une bouffée de fumée. Le canon n'a un petit recul que s'il est déjà complètement sorti (tirs suivants).
 3. **Disparition** : 0,5 s après le dernier tir, le canon s'écrase puis s'étire en rétrécissant, dans un dernier « pouf ».
 
 ### Comment marche l'animation « boing » ?

@@ -16,8 +16,6 @@ public static class LiberationAddressables
     static readonly List<AsyncOperationHandle> enAttente = new List<AsyncOperationHandle>();
     static bool abonne;
 
-    public static int EnAttente => enAttente.Count;
-
     public static void ApresFermetureScene(AsyncOperationHandle handle)
     {
         if (!handle.IsValid()) return;

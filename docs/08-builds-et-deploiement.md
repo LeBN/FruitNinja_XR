@@ -74,6 +74,9 @@ Le dossier de sortie est `Builds/` à côté du projet, ou celui de la variable 
 
 À livrer : **le dossier complet** (l'`.exe` seul ne fonctionne pas sans `FruityNinjaVR_Data/` et les DLL). Le dossier `…_BurstDebugInformation_DoNotShip` n'est pas à livrer.
 
+> [!IMPORTANT]
+> **« Engine Diagnostics » doit rester coupé** (`m_EngineDiagnosticsEnabled: 0` dans `ProjectSettings/UnityConnectSettings.asset`). Avec cette version de Unity, un exe Windows qui a chargé des Addressables plante au moment de se fermer si ce module est actif ([bug UUM-147746](https://issuetracker.unity.com/issues/23586), corrigé à partir de Unity 6000.6.0b9). Vérifié sur l'exe de la Part 2, en ne changeant que ce réglage : actif, il plante à la fermeture ; coupé, il se ferme normalement.
+
 ---
 
 ## Installeur Windows

@@ -30,7 +30,7 @@ public class SocleDebug : MonoBehaviour
         if (minuteur <= 0f) Faire();
     }
 
-    /// <summary>Remplace l'objet exposé (bouton « Réinitialiser » de la galerie).</summary>
+    /// <summary>Remplace l'objet exposé (bouton « Socles : remettre » du panneau).</summary>
     public void Faire()
     {
         if (objet != null) Destroy(objet);

@@ -34,7 +34,7 @@ public class ReserveObjets : MonoBehaviour
         public ObjectPool<ObjetPoole> pool;
         public Transform rangement;
         public readonly List<ObjetPoole> instances = new List<ObjetPoole>(16);
-        public int creations, prises, reutilisations, rendus, destructions, picActifs;
+        public int creations, prises, reutilisations, rendus, destructions;
         public int Actifs => pool.CountActive;
         public int Inactifs => pool.CountInactive;
         public int Total => instances.Count;
@@ -187,7 +187,6 @@ public class ReserveObjets : MonoBehaviour
         o.Preparer(position, rotation);
         o.gameObject.SetActive(true);
         o.Activer();
-        if (p.pool.CountActive > p.picActifs) p.picActifs = p.pool.CountActive;
         return o.gameObject;
     }
 

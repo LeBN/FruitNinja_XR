@@ -226,7 +226,7 @@ Un métal n'a presque pas de couleur propre : **il reflète son environnement te
 
 ```hlsl
 float3 r = reflect(-v, n);
-half3 env = SAMPLE_TEXTURECUBE(_Environnement, sampler_Environnement, r).rgb;
+half3 env = SAMPLE_TEXTURECUBE(_RefletOrGlobal, sampler_RefletOrGlobal, r).rgb;
 half3 c = _Teinte.rgb * (env * _Intensite + _Ambiant);   // métal : reflet teinté
 ```
 

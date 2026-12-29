@@ -71,7 +71,7 @@ public class Pellicule : MonoBehaviour
         return new Vector4(Mathf.Sqrt(c.r), Mathf.Sqrt(c.g), Mathf.Sqrt(c.b), 0f);
     }
 
-    /// <summary>Même calcul que le shader, sans grain ni bords : couleur du brouillard d'Unity (fruits, particules).</summary>
+    /// <summary>Même calcul que le shader, sans grain ni bords : couleur du brouillard d'Unity (fruits).</summary>
     public Color Convertir(Color srgb)
     {
         Color c = srgb.linear * exposition;

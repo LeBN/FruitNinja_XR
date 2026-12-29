@@ -29,6 +29,7 @@ public static class AnalyseRendu
     [MenuItem("Fruity Ninja/Analyse/Budget de rendu des scènes de jeu")]
     public static void Analyser()
     {
+        if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;   // sinon la scène en cours serait perdue
         var args = Environment.GetCommandLineArgs();
         int ia = Array.IndexOf(args, "-analyseSortie");
         string sortie = ia >= 0 ? args[ia + 1] : Path.Combine(Directory.GetParent(Application.dataPath).FullName, "Builds", "Analyse");

@@ -91,7 +91,7 @@ public class Brume : MonoBehaviour
         Shader.SetGlobalVector(IdAureole, a);
         Shader.SetGlobalVector(IdDirection, directionLune.normalized);
 
-        // Objets qui n'utilisent pas ce calcul (fruits, particules) : brouillard d'Unity, réglé sur le voile
+        // Objets qui n'utilisent pas ce calcul (fruits) : brouillard d'Unity, réglé sur le voile
         RenderSettings.fog = voile > 0f;
         RenderSettings.fogMode = FogMode.Exponential;
         RenderSettings.fogDensity = voile;

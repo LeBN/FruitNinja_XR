@@ -2,8 +2,10 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Text;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 /// <summary>
 /// Tests automatiques de la Part 2, exécutés dans la scène de jeu (lancés par le menu
@@ -239,7 +241,41 @@ public class TestsJeu : MonoBehaviour
         EffetsJeu.Enregistrer(EffetsJeu.Type.Jus, jusAvant);
         EffetsJeu.Enregistrer(EffetsJeu.Type.Explosion, explosionAvant);
 
+        yield return TesterGalerie();
         Fin();
+    }
+
+    // 11. La galerie de debug a son propre sabre, qu'aucun autre test ne voit : il doit couper comme celui du jeu
+    IEnumerator TesterGalerie()
+    {
+        DontDestroyOnLoad(gameObject);
+        yield return SceneManager.LoadSceneAsync("Debug_Fruits");
+        for (float t = 0; t < 6f && !(ChargeurSabres.Pret && ChargeurEffets.Pret); t += Time.deltaTime) yield return null;
+        cam = new GameObject("CamTests").AddComponent<Camera>();
+        cam.fieldOfView = 55f;
+        ObjetLance Pomme() => FindObjectsByType<ObjetLance>(FindObjectsSortMode.None).FirstOrDefault(o => o.name.StartsWith("Fruit_Pomme"));
+        var origine = FindFirstObjectByType<SwordSlicer>(FindObjectsInactive.Include);
+        var fruit = Pomme();
+        if (origine == null || fruit == null) { Verifier("Galerie de debug", false, $"sabre={origine != null}, pomme={fruit != null}"); yield break; }
+
+        var lame = Instantiate(origine.gameObject).GetComponent<SwordSlicer>();
+        lame.transform.localScale = origine.transform.lossyScale;
+        lame.gameObject.SetActive(true);
+        Vector3 centre = fruit.GetComponent<Renderer>().bounds.center;
+        Orienter(lame, Vector3.up, Vector3.right);
+        lame.transform.position += centre + Vector3.left * 0.35f - (lame.startSlicePoint.position + lame.endSlicePoint.position) / 2f;
+        yield return null;
+        Vector3 taille = lame.GetComponentInChildren<Renderer>().bounds.size;
+        CapturerDepuis("galerie_sabre.png", centre, new Vector3(0f, 0.1f, -1.6f));
+        Verifier("Galerie : sabre à la bonne taille", Mathf.Max(taille.x, taille.y, taille.z) > 0.8f && Mathf.Min(taille.x, taille.y, taille.z) > 0.01f, $"{taille.x * 100f:0} x {taille.y * 100f:0} x {taille.z * 100f:0} cm");
+
+        Orienter(lame, Vector3.forward, Vector3.right);
+        yield return Frapper(lame, centre + Vector3.left * 0.5f, Vector3.right, _ => 6f, 1f, () => fruit == null);
+        Verifier("Galerie : le sabre coupe", fruit == null, "tranchant à 6 m/s sur la pomme exposée");
+        CapturerDepuis("galerie_coupe.png", centre, new Vector3(0f, 0.1f, -1.6f));
+        Destroy(lame.gameObject);
+        yield return new WaitForSeconds(2f);
+        Verifier("Galerie : l'objet coupé revient sur son socle", Pomme() != null, $"pomme={Pomme() != null}");
     }
 
     // Fait passer une vraie lame à travers un fruit. lieu : décalage perpendiculaire au geste, en fraction du rayon (0 = centre).

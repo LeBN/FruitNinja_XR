@@ -15,8 +15,6 @@ public static class PlatformFx
     public const bool IsQuest = false;
 #endif
 
-    public static string PlatformName => IsQuest ? "Quest" : "PCVR";
-
     public static GameObject Pick(GameObject pcvr, GameObject quest)
     {
         if (IsQuest && quest != null) return quest;

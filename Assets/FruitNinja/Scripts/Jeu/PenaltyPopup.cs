@@ -31,6 +31,7 @@ public class PenaltyPopup : MonoBehaviour
         var popup = go.AddComponent<PenaltyPopup>();
         popup.text = tmp;
         popup.baseColor = color;
+        Interface3D.Habiller(tmp);
     }
 
     private void Update()

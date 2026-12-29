@@ -16,6 +16,8 @@ public class MainMenuManager : MonoBehaviour
     [Tooltip("Éléments de l'accueil masqués quand le panneau Paramètres est ouvert.")]
     public GameObject[] accueil;
     public GameObject panneauParametres;
+    [Tooltip("Halo de lumière derrière le panneau Paramètres.")]
+    public GameObject auraParametres;
 
     /// <summary>Rouvre le panneau Paramètres après un changement de décor (rechargement du menu).</summary>
     public static bool RouvrirParametres;
@@ -68,5 +70,6 @@ public class MainMenuManager : MonoBehaviour
         foreach (var go in accueil)
             if (go != null) go.SetActive(!parametres);
         if (panneauParametres != null) panneauParametres.SetActive(parametres);
+        if (auraParametres != null) auraParametres.SetActive(parametres);
     }
 }

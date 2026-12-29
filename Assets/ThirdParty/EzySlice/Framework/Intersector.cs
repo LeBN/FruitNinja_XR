@@ -18,7 +18,9 @@ namespace EzySlice {
         }
 
         
-        public const float Epsilon = 0.0001f;
+        // Modifié pour ce projet (0.0001f à l'origine) : nos fruits ont des maillages de 1 cm agrandis 20 fois, la
+        // tolérance d'origine valait donc 2 mm et une coupe pouvait, rarement, rester sans face intérieure.
+        public const float Epsilon = 0.000001f;
         /**
          * Perform an intersection between Plane and Line made up of points a and b. Intersection
          * point will be stored in reference q. Function returns true if intersection has been

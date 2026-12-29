@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -24,8 +25,12 @@ public class MorceauFruit : MonoBehaviour, IReinitialisable
     float minuteur;
     FeuCoupe feu;
     MaterialPropertyBlock bloc;
-    static Mesh dome;
+    Mesh enveloppe;
     static PhysicsMaterial matiere;
+    static readonly List<Vector3> sommets = new List<Vector3>(), points = new List<Vector3>();
+    static readonly List<int> triangles = new List<int>();
+    static readonly Vector3[] directions = Directions(), plusAvance = new Vector3[26], plusLoin = new Vector3[26];
+    static readonly float[] avance = new float[26], distance = new float[26];
     static readonly int IdCouleur = Shader.PropertyToID("_BaseColor"), IdEmission = Shader.PropertyToID("_EmissionColor");
 
     /// <summary>De la face de coupe vers le reste du morceau (monde) : sens dans lequel la lame l'écarte.</summary>
@@ -37,14 +42,13 @@ public class MorceauFruit : MonoBehaviour, IReinitialisable
         rendu = GetComponent<MeshRenderer>();
         corps = GetComponent<Rigidbody>();
 
-        // Demi-fruit = dôme posé sur sa face plate : il bascule et se pose, au lieu de rouler comme une bille.
-        // Le même petit dôme sert à tous les morceaux, seulement étiré à leurs dimensions.
+        // Collision à la forme du morceau : il bascule et se pose sur sa face plate, au lieu de rouler comme une bille
         if (TryGetComponent(out SphereCollider sphere)) sphere.enabled = false;
         var go = new GameObject("Forme") { layer = gameObject.layer };
         go.transform.SetParent(transform, false);
         forme = go.AddComponent<MeshCollider>();
         forme.convex = true;
-        forme.sharedMesh = Dome();
+        enveloppe = new Mesh { name = "Enveloppe" };
         if (matiere == null)
             matiere = new PhysicsMaterial("Morceau") { dynamicFriction = 0.8f, staticFriction = 0.9f, bounciness = 0.12f };
         forme.sharedMaterial = matiere;
@@ -57,50 +61,64 @@ public class MorceauFruit : MonoBehaviour, IReinitialisable
         filtre.sharedMesh = maillage;
         rendu.sharedMaterials = materiaux;
         transform.localScale = echelle;
-        Transform t = forme.transform;
-        if (FaceCoupe.Mesurer(maillage, out face))
-        {
-            t.SetLocalPositionAndRotation(face.centre, Quaternion.LookRotation(face.w, face.dedans));
-            t.localScale = new Vector3(Mathf.Max(face.largeurU, 1e-4f), Mathf.Max(face.hauteur, 1e-4f), Mathf.Max(face.largeurW, 1e-4f));
-        }
-        else
-        {
-            var b = maillage.bounds;
-            face.dedans = Vector3.up;
-            t.SetLocalPositionAndRotation(b.center - Vector3.up * b.extents.y, Quaternion.identity);
-            t.localScale = new Vector3(b.extents.x, b.size.y, b.extents.z);
-        }
+        if (!FaceCoupe.Mesurer(maillage, out face)) face.dedans = Vector3.up;
+        Envelopper(maillage);
         corps.linearVelocity = vitesse;
         corps.angularVelocity = vitesseAngulaire;
     }
 
-    // Demi-ellipsoïde de rayon 1 et de hauteur 1, face plate en bas
-    static Mesh Dome()
+    // Enveloppe simplifiée du morceau, à partir de 26 directions autour de lui. On garde pour chacune le sommet le plus
+    // avancé, et le plus éloigné du centre parmi ceux qui pointent par là (queue, pointe de banane). Elle est ramenée à une
+    // taille de 1, l'échelle étant portée par l'objet « Forme », pour que le calcul physique reste précis.
+    void Envelopper(Mesh maillage)
     {
-        if (dome != null) return dome;
-        const int N = 10;
-        var v = new List<Vector3>();
-        foreach (var (y, r) in new[] { (0f, 1f), (0.6f, 0.8f), (0.9f, 0.436f) })
-            for (int k = 0; k < N; k++)
+        var b = maillage.bounds;
+        float taille = Mathf.Max(b.extents.x, b.extents.y, b.extents.z, 1e-4f);
+        maillage.GetVertices(sommets);
+        Array.Clear(avance, 0, avance.Length);
+        Array.Clear(distance, 0, distance.Length);
+        foreach (var s in sommets)
+        {
+            Vector3 v = (s - b.center) / taille;
+            int vers = 0;
+            float mieux = 0f;
+            for (int d = 0; d < directions.Length; d++)
             {
-                float a = k * 2f * Mathf.PI / N;
-                v.Add(new Vector3(Mathf.Cos(a) * r, y, Mathf.Sin(a) * r));
+                float a = Vector3.Dot(v, directions[d]);
+                if (a > avance[d]) { avance[d] = a; plusAvance[d] = v; }
+                if (a > mieux) { mieux = a; vers = d; }
             }
-        v.Add(Vector3.up);
-        var tri = new List<int>();
-        for (int e = 0; e < 2; e++)
-            for (int k = 0; k < N; k++)
-            {
-                int a = e * N + k, b = e * N + (k + 1) % N;
-                tri.AddRange(new[] { a, a + N, b, b, a + N, b + N });
-            }
-        for (int k = 0; k < N; k++) tri.AddRange(new[] { 2 * N + k, 3 * N, 2 * N + (k + 1) % N });
-        for (int k = 1; k < N - 1; k++) tri.AddRange(new[] { 0, k, k + 1 });
-        dome = new Mesh { name = "Dome" };
-        dome.SetVertices(v);
-        dome.SetTriangles(tri, 0);
-        return dome;
+            if (v.sqrMagnitude > distance[vers]) { distance[vers] = v.sqrMagnitude; plusLoin[vers] = v; }
+        }
+        points.Clear();
+        for (int d = 0; d < directions.Length; d++)
+        {
+            if (avance[d] > 0f && !points.Contains(plusAvance[d])) points.Add(plusAvance[d]);
+            if (distance[d] > 0f && !points.Contains(plusLoin[d])) points.Add(plusLoin[d]);
+        }
+        // Tranche très fine : on lui garde un peu d'épaisseur, une enveloppe plate n'est pas calculable
+        points.Add((face.centre - b.center) / taille + face.dedans * 0.05f);
+        triangles.Clear();
+        for (int i = 2; i < points.Count; i++) { triangles.Add(0); triangles.Add(i - 1); triangles.Add(i); }
+        enveloppe.Clear();
+        enveloppe.SetVertices(points);
+        enveloppe.SetTriangles(triangles, 0);
+        forme.transform.localPosition = b.center;
+        forme.transform.localScale = Vector3.one * taille;
+        forme.sharedMesh = enveloppe;
     }
+
+    static Vector3[] Directions()
+    {
+        var l = new List<Vector3>();
+        for (int x = -1; x <= 1; x++)
+            for (int y = -1; y <= 1; y++)
+                for (int z = -1; z <= 1; z++)
+                    if (x != 0 || y != 0 || z != 0) l.Add(new Vector3(x, y, z).normalized);
+        return l.ToArray();
+    }
+
+    void OnDestroy() => Destroy(enveloppe);
 
     /// <summary>
     /// Face de coupe : plus sombre que la peau pour une coupe lente, de plus en plus lumineuse avec la vitesse

@@ -102,6 +102,7 @@ Shader "FruitNinja/FruitRealiste"
                 half rugosite = max(matiere.x, 0.08);
 
                 float3 v = normalize(GetWorldSpaceViewDir(i.positionWS));
+                n = normalize(n + v * max(0, 0.15 - dot(n, v)));           // facettes du bord : jamais tournées vers l'arrière (sinon liseré blanc)
                 Light lune = GetMainLight();
                 half3 lueur = lune.color / max(max(lune.color.r, max(lune.color.g, lune.color.b)), 0.001);
                 lueur = lerp(1, lueur, 0.35);                              // teinte de la lune, sans dénaturer le fruit
@@ -115,7 +116,7 @@ Shader "FruitNinja/FruitRealiste"
                 float d1 = saturate(dot(n, h)); d1 = d1 * d1 * (a2 - 1) + 1;
                 float d2 = saturate(dot(n, hv)); d2 = d2 * d2 * (a2 - 1) + 1;
                 half eclat = min(a2 / (d1 * d1), 40) * 0.05 * saturate(dot(n, lune.direction) * 4) + min(a2 / (d2 * d2), 40) * 0.012;
-                half fresnel = 0.04 + 0.5 * (1 - rugosite) * pow(1 - saturate(dot(n, v)), 5);
+                half fresnel = 0.04 + 0.3 * (1 - rugosite) * pow(1 - saturate(dot(n, v)), 5);
                 half3 decor = SAMPLE_TEXTURECUBE_LOD(_RefletOrGlobal, sampler_RefletOrGlobal, reflect(-v, n), rugosite * 6).rgb;
                 c += (lueur * eclat + decor * fresnel * 2) * _Reflet;
 

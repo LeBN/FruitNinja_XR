@@ -177,6 +177,13 @@ public class TestsJeu : MonoBehaviour
         foreach (var m in maillages) if (m == null) liberes++;
         Verifier("Maillages des morceaux libérés", liberes == maillages.Count, $"{liberes}/{maillages.Count} maillages détruits au retour à la réserve");
 
+        // Coupe rasante (moitiés sans face), puis vraie coupe de la même instance : la chair doit réapparaître
+        var rasee = ReserveObjets.Prendre(pomme, devant, Quaternion.identity);
+        var chair = sabres[0].crossSectionMaterial;
+        int sansFace = rasee.GetComponent<ObjetLance>().MateriauxCoupe(chair, 1).Length, avecFace = rasee.GetComponent<ObjetLance>().MateriauxCoupe(chair, 2).Length;
+        Verifier("Chair visible après une coupe rasante", sansFace == 1 && avecFace == 2, $"{sansFace} matériau(x) sans face, {avecFace} avec");
+        ReserveObjets.Rendre(rasee);
+
         // 8 bis. La coupe suit le geste : vraie lame déplacée en ligne droite à travers le fruit
         Time.captureDeltaTime = 1f / 72f;                     // cadence du casque, quelle que soit la machine
         var lame = Instantiate(sabres[0].gameObject).GetComponent<SwordSlicer>();   // sans casque, les sabres de la scène sont inactifs
@@ -250,6 +257,7 @@ public class TestsJeu : MonoBehaviour
     {
         DontDestroyOnLoad(gameObject);
         yield return SceneManager.LoadSceneAsync("Debug_Fruits");
+        Time.captureDeltaTime = 1f / 72f;                     // une image trop longue ferait sauter la lame par-dessus la pomme
         for (float t = 0; t < 6f && !(ChargeurSabres.Pret && ChargeurEffets.Pret); t += Time.deltaTime) yield return null;
         cam = new GameObject("CamTests").AddComponent<Camera>();
         cam.fieldOfView = 55f;
@@ -276,6 +284,7 @@ public class TestsJeu : MonoBehaviour
         Destroy(lame.gameObject);
         yield return new WaitForSeconds(2f);
         Verifier("Galerie : l'objet coupé revient sur son socle", Pomme() != null, $"pomme={Pomme() != null}");
+        Time.captureDeltaTime = 0f;
     }
 
     // Fait passer une vraie lame à travers un fruit. lieu : décalage perpendiculaire au geste, en fraction du rayon (0 = centre).

@@ -56,7 +56,7 @@ public class AffichageClassement : MonoBehaviour
             for (int i = 0; i < liste.Count; i++)
             {
                 var e = liste[i];
-                string ligne = $"{i + 1}.<pos=14%>{e.score}<pos=38%>{e.difficulte}<pos=78%>{e.date}";
+                string ligne = $"{i + 1}.<pos=14%>{e.score}<pos=38%>{e.difficulte}<pos=75%>{e.date}";
                 bool dernier = e.id == Classement.DernierId;
                 if (dernier) indexDernier = i;
                 sb.AppendLine(dernier ? $"<color=#{dore}>{ligne}</color>" : ligne);

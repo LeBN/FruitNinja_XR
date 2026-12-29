@@ -453,7 +453,7 @@ public class TestsJeu : MonoBehaviour
                 foreach (var m in FindObjectsByType<MorceauFruit>(FindObjectsSortMode.None)) ReserveObjets.Rendre(m.gameObject);
                 var f = ReserveObjets.Prendre(modele, centre, Quaternion.identity);
                 Orienter(s, new Vector3(0.2f, -0.35f, 1f).normalized, dir);
-                s.SliceObject(f, centre, v);
+                s.SliceObject(f, centre + Vector3.up * 0.01f, v);        // pas pile au centre : le plan y passerait par des sommets du modèle
                 foreach (var m in FindObjectsByType<MorceauFruit>(FindObjectsSortMode.None))
                 {
                     m.Corps.isKinematic = true;

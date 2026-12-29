@@ -50,7 +50,7 @@ public class FeuCoupe : MonoBehaviour
         age = 0f;
         graine = Random.value * 60f;
         vent = Vector3.zero;
-        transform.localPosition = face.centre;
+        transform.SetLocalPositionAndRotation(face.centre, Quaternion.LookRotation(-face.dedans));   // z : vers l'extérieur de la face
         rayon = Mathf.Sqrt(face.largeurU * face.largeurW) * transform.lossyScale.x;
         gameObject.SetActive(true);
         Appliquer();

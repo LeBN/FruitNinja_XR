@@ -83,9 +83,12 @@ Shader "FruitNinja/FeuCoupe"
                 vers = normalize(vers + float3(0, 0, 1e-4));
                 float3 droite = float3(-vers.z, 0, vers.x);
                 float taille = _Rayon * (0.6 + 0.4 * _Force);
+                // Face visible mais penchée vers le bas : son bord haut vient vers le joueur, la flamme passe devant lui
+                float3 face = TransformObjectToWorldDir(float3(0, 0, 1));
+                float devant = max(0.35, (0.1 - face.y) * saturate(dot(face, vers) * 3));
                 float3 p = centre + droite * ((v.uv.x - 0.5) * _Largeur * taille)
                          + float3(0, (v.uv.y - 0.15) * _Hauteur * taille, 0)       // le pied est un peu sous le milieu de la face
-                         + _Vent.xyz * max(v.uv.y - 0.15, 0) + vers * (_Rayon * 0.35);
+                         + _Vent.xyz * max(v.uv.y - 0.15, 0) + vers * (_Rayon * devant);
                 o.positionCS = TransformWorldToHClip(p);
 
                 float n = _Graine + _Time.y * _Vitesse, avant = floor(n);

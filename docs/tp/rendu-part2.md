@@ -43,7 +43,7 @@ Extras : fumée des canons et sons 3D passés par la même réserve ; anti-rép�
 4. **Libération** : en quittant la scène, les clones (actifs et rangés) sont détruits, puis les handles libérés **après** la fermeture de la scène (`sceneUnloaded`, `LiberationAddressables`) : aucun clone ne survit à sa ressource.
 5. **Builds** : `ConstructionBuilds` n'inclut que les groupes de la plateforme et génère le contenu avant chaque build. Contenu vérifié dans les journaux de build : Quest → `fx_quest` (225 Ko) + `sabre_quest` (1,3 Mo) ; Windows → `fx_pcvr` (407 Ko) + `sabre_pcvr` (5,1 Mo). **Échec du chargement** (adresse absente) testé : message « ÉCHEC… », le jeu continue sans effet, score correct ✅. Build Windows testé (banc complet), avec dans le journal du jeu « effets PCVR : FX_Fruit_Jus_PCVR + FX_Bombe_Explosion_PCVR, chargés en 145 ms » et « Sabre_Visuel_PCVR sur 2 sabre(s) » ; APK Quest testé avec le banc complet dans le casque.
 
-## Task 4 — Un autre prefab adapté aux plateformes : le sabre ✅ (⏳ apparence dans le casque)
+## Task 4 — Un autre prefab adapté aux plateformes : le sabre ✅
 
 1. **Choix** : le sabre est **toujours sous les yeux**, à quelques centimètres : c'est l'objet qui mérite le plus de détail sur PC, et dont les textures pèsent le plus sur le Quest.
 2. **Variantes** : même maillage (1 072 triangles) et même matériau de reflet des lames ; **PCVR** : shader du pack et textures **2048 px** ; **Quest** : même shader, textures réduites à **1024 px** (couleur, normales, masque). Mesuré dans le casque : URP Lit ne ferait gagner que 0,06 ms pour deux sabres, l'apparence d'origine est donc gardée ([détail](../12-addressables.md#le-sabre-en-deux-versions), [images des variantes](../images/part2/sabre_variantes.jpg)). Logique, collider, sons et reflet inchangés (seul le visuel est chargé, `BladeShine.Relier`).
@@ -109,6 +109,25 @@ Extras : fumée des canons et sons 3D passés par la même réserve ; anti-rép�
 ![Une coupe dans le Profiler](../images/part2/quest/profiler_coupe.png)
 ![Mémoire dans le Profiler](../images/part2/quest/profiler_memoire.png)
 
+### Version rendue, remesurée le 30 décembre
+
+Les tableaux précédents datent du 28 décembre, avant la brume, l'effet pellicule et les effets de coupe. Même banc, mêmes trois parties, sur la version rendue (`7f1be13`) :
+
+| Indicateur (pendant les parties) | Quest 3, Part 1 | Quest 3, Part 2 | GTX 1060, Part 1 | GTX 1060, Part 2 |
+|---|---|---|---|---|
+| images par seconde | 72 | 72 | 89 | 78–79 |
+| durée d'image moyenne / centile 99 | 13,9 / 15,6–15,8 ms | 13,9 / 15,5–15,8 ms | 11,2 / 12,6–13,4 ms | 12,7–12,9 / 14,5–15,5 ms |
+| pire image (parties 1 / 2 / 3) | 25 / 24 / 24 ms | 58 / 24 / 19 ms | 23 / 52 / 26 ms | 30 / 87 / 72 ms |
+| temps GPU médian | 9,8 ms | 10,7 ms | 11,0 ms | 12,4–12,6 ms |
+| `Instantiate`, total par partie | 67–76 ms | **6,1–8,1 ms** | 38–42 ms | **3,0–4,3 ms** |
+| objets lancés créés / réutilisés par partie | 56–67 / 0 | **0 / 58–62** | 58–62 / 0 | **0 / 59–62** |
+| maillages, début → fin de partie | 83 → 169–197 | **84 → 112–122** | 273 → 373–385 | 431 → 463–469 |
+| mémoire Unity en fin de partie | 1 236–1 311 Mo | 1 276–1 348 Mo | 845–847 Mo | 954–956 Mo |
+
+GTX 1060 : PC portable i5-8300H, GTX 1060 6 Go, 32 Go, Windows 11 ; scène `Game_ToonScapes`, 1920×1080, sans casque. Sur Quest, la puce graphique tourne aussi plus vite en Part 2 (545 MHz contre 492) : l'écart réel est donc un peu plus grand que 0,9 ms.
+
+**Avec le casque (Quest 3 et Link, même PC portable)** : le jeu se comporte comme sur Quest, mais il n'est pas très fluide en décor détaillé. Au moment de se fermer, Windows note un plantage dans `UnityPlayer.dll`, à un autre endroit que celui déjà corrigé ; il n'arrive pas sans casque et n'est pas corrigé.
+
 ### Lecture
 
 - **Ce que le pooling change** : plus aucun fruit, bombe, jus ou explosion créé en partie, un coût maximal d'`Instantiate` divisé par 1,5 à 3, et une centaine de maillages de moins gardés en mémoire à la fin d'une partie.
@@ -116,14 +135,14 @@ Extras : fumée des canons et sons 3D passés par la même réserve ; anti-rép�
 - **Ce qu'il ne change pas ici** : la fluidité moyenne (les deux versions tiennent déjà 72 et 90 i/s) et le nombre de passages du GC. 98 % des allocations viennent des coupes (environ 120 Ko par coupe, les maillages calculés par EzySlice), que le pooling ne touche pas.
 - **Compromis** : 12 à 15 Mo de plus sur Quest en fin de partie (environ 1 %). Les objets rangés n'y sont pour rien : au menu, réserves vides, il reste 20 Mo de mémoire native en plus. Hypothèse : le système Addressables lui-même.
 - **Rien ne s'accumule** : à chaque retour au menu, exactement le même nombre d'objets et de maillages.
-- **À améliorer, 1** : une image de 430 ms à la fin de la première partie sur Quest, dans les deux versions, absente ensuite. Dans le journal du casque, 402 à 416 ms passent entre le retour du fruit START et l'affichage du classement (16 à 24 ms aux parties suivantes). C'est l'endroit où `Classement.Ajouter` demande la date : sur Android, le premier `DateTime.Now` coûte 200 à 500 ms ([ticket Unity](https://issuetracker.unity3d.com/issues/il2cpp-android-calling-datetime-dot-now-for-the-first-time-when-using-il2cpp-is-cpu-intensive-takes-from-200-to-500-ms)). Ce premier appel se fait maintenant au lancement du jeu (`Classement.PreparerDate`) ; à remesurer sur le Quest pour confirmer.
+- **À améliorer, 1** : une image de 430 ms à la fin de la première partie sur Quest, dans les deux versions, absente ensuite. Dans le journal du casque, 402 à 416 ms passent entre le retour du fruit START et l'affichage du classement (16 à 24 ms aux parties suivantes). C'est l'endroit où `Classement.Ajouter` demande la date : sur Android, le premier `DateTime.Now` coûte 200 à 500 ms ([ticket Unity](https://issuetracker.unity3d.com/issues/il2cpp-android-calling-datetime-dot-now-for-the-first-time-when-using-il2cpp-is-cpu-intensive-takes-from-200-to-500-ms)). Ce premier appel se fait maintenant au lancement du jeu (`Classement.PreparerDate`) . Confirmé sur la version rendue : 52 ms au pire à cet endroit, contre 449 ms en Part 1.
 - **À améliorer, 2** : un stock initial pour les sons et la fumée.
 - **Non expliqué** : une image isolée de 116 ms en Part 2 sur Quest, pendant une coupe, sans GC ni création.
 - **Première partie sur PC** : une image longue (40 et 52 ms) dans les deux versions, absente ensuite.
 
 > **Erreur de mesure corrigée.** Mes premières mesures donnaient 14 à 21 GC par partie en Part 1 et 35 à 51 en Part 2 sur PC. La cause était la **console d'erreurs des builds Development** : elle s'ouvre dès qu'une erreur est écrite, puis alloue à chaque image. La capture Profiler l'a montré (`GUI.Repaint`). En Part 1, l'erreur venait du tag `Sliceable` absent ; en Part 2, du reflet lancé sur des sabres désactivés (corrigé). Le banc coupe maintenant cette console et les deux versions ont été remesurées.
 
-**Limites** : une seule série par version ; parties proches mais pas identiques (même graine, 58 à 67 objets lancés en Part 1 et 58 à 62 en Part 2 sur Quest) ; mesures du 28 décembre, avant la brume, l'effet pellicule et les effets de coupe ; manettes éteintes sur Quest, donc sabres non affichés (coût mesuré à part : environ 0,35 ms de GPU) ; PC sans VR.
+**Limites** : une seule série par version ; parties proches mais pas identiques (même graine, 58 à 67 objets lancés en Part 1 et 58 à 62 en Part 2 sur Quest) ; graphiques et captures du 28 décembre, avant la brume, l'effet pellicule et les effets de coupe ; manettes éteintes sur Quest, donc sabres non affichés (coût mesuré à part : environ 0,35 ms de GPU) ; PC sans VR.
 
 ### Tests séquentiels et visuels
 
@@ -150,6 +169,7 @@ Mesuré dans le build PC (une seule vue, ombres comprises) : **≈ 1,55 million 
 - **Temps GPU estimé** (ordre de grandeur) : entre les deux résolutions, le temps GPU suit environ 0,8 ms + 1,74 ms par million de pixels. Un rendu stéréo au format Link (≈ 7 millions de pixels) donnerait ≈ 13 ms sur la RTX 3080, donc **≈ 34 à 39 ms** sur une GTX 1060 ; au format Rift S (≈ 3,7 millions de pixels), ≈ 19 à 22 ms. Le budget est de 11,1 ms à 90 Hz. Estimation plutôt pessimiste : à 90 i/s, la RTX 3080 n'est pas chargée à fond et tourne peut-être à fréquence réduite.
 - **Mémoire** : 169 Mo de textures + ~90 Mo de maillages tiennent dans 6 Go.
 - **Conclusion** : le décor détaillé ne tiendrait très probablement pas 90 Hz en VR sur une GTX 1060; l'option **Décor détaillé : Non** (low poly, ~56 000 triangles) est le réglage le plus sûr, ou il faudrait réduire la distance d'ombre (50 m) et le biais de LOD. Estimation par ratio de performances : à confirmer sur une vraie GTX 1060.
+- **Vérifié le 30 décembre sur une vraie GTX 1060** : même sans VR, en 1920×1080, le décor détaillé prend 12,5 ms de GPU par image, au-dessus des 11,1 ms de 90 Hz. Le décor low poly en prend 4,9.
 
 Sources : [Meta — PC VR performance guidelines](https://developers.meta.com/horizon/documentation/native/pc/dg-performance-guidelines/), [TechPowerUp — GTX 1060 6 GB](https://www.techpowerup.com/gpu-specs/geforce-gtx-1060-6-gb.c3250), [PassMark — GTX 1060 vs RTX 3080](https://www.videocardbenchmark.net/compare/GeForce-GTX-1060-3GB-vs-GeForce-RTX-3080/3566vs4282).
 
